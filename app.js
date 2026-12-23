@@ -52,7 +52,7 @@ const KIND=[['flower','#ec6fa0'],['herb','#8a63c9'],['tree','#f08a1d'],['flower'
 const potted=(i,c='')=>`<svg class="${c}" viewBox="0 -2 64 63" aria-hidden="true">${art(...KIND[i%10])}</svg>`;
 const sprout=k=>{const h=6+k*3,y=42-h;return`<svg viewBox="0 -2 64 63" aria-hidden="true">${k?`<path d="M32 43V${y}" stroke="#3f8d4c" stroke-width="3" stroke-linecap="round"/>`+Array.from({length:Math.ceil(k/2)},(_,i)=>{const q=40-i*6;return`<path d="M32 ${q}c-3-8-10-9-14-7 2 6 8 9 14 7zM32 ${q-2}c3-8 10-9 14-7-2 6-8 9-14 7z" fill="${i%2?'#57a863':'#3f8d4c'}"/>`}).join('')+(k>6?`<circle cx="32" cy="${y}" r="${k-3}" fill="#f3a6c4"/>`:''):''}<path d="M20 44h24l-3 16H23z" fill="#b9603c"/><path d="M34 44h10l-3 16h-7z" fill="#98492b"/><path d="M18 41h28v5H18z" fill="#cc7450"/><path d="M21 41h22v2H21z" fill="#5a3b27"/></svg>`};
 
-const APP_VER='2e6ec1ef';
+const APP_VER='7e4a02bc';
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -130,14 +130,16 @@ const sync=()=>syncing||(syncing=(async()=>{clearTimeout(timer);if(!CFG||!TOK)re
    net={ok:true,err:'',at:Date.now()};
    if(j.iv!==IV||PIN&&!FULL){await fetchItems();changed=true}
    if(!j.more&&!ordered().some(v=>v.seq==null&&!v.rej&&(PIN||!BOSSY[v.type])))break}
- }catch(e){if(e.code==='code'){await askCode();return}net={...net,ok:false,err:e.code==='key'?'הקישור כבר לא תקף. צריך לבקש קישור חדש.':e.code==='pin'?'קוד המנהל לא נכון.':e.code?'המערכת החזירה שגיאה: '+e.message:e.name==='TypeError'||e.name==='AbortError'?'אין קליטה':'המערכת לא ענתה, מנסה שוב לבד'};if(e.code==='pin')PIN='';wait=pend()?12000:25000;console.warn('sync',e.message)}
+ }catch(e){if(e.code==='code'){await askCode();return}net={...net,ok:false,err:e.code==='key'?'הקישור כבר לא תקף. צריך לבקש קישור חדש.':e.code==='pin'?'קוד המנהל לא נכון.':e.code?'המערכת החזירה שגיאה: '+e.message:e.name==='TypeError'||e.name==='AbortError'?'אין קליטה':'המערכת לא ענתה, מנסה שוב לבד'};if(e.code==='pin'){lock();toast('קוד המנהל הוחלף, צריך להזין אותו שוב')}wait=pend()?12000:25000;console.warn('sync',e.message)}
  topBar();if(changed){if(scr==='login'||scr==='wait')draw();else if(scr==='cam'&&!typing)refreshCam()}boss();
  if(document.visibilityState==='visible')soon(wait)})().finally(()=>{syncing=null}));
 addEventListener('online',()=>soon(100));addEventListener('offline',()=>{net.ok=false;net.err='אין קליטה';topBar();boss()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){soon(100);camWake()}else{camStop();if(pend())sync()}});
 
 /** אין אישור כניסה, או שהמנהל החליף את הקוד: רשימת הפריטים נמחקת מהטלפון, הספירות נשארות */
-const askCode=async()=>{TOK='';PIN='';IV='';BASE=[];ITEMS=[];await write('kv',s=>{s.delete('tok');s.delete('items')});camStop();typing=false;cur=strange=null;if($('dlg').open)$('dlg').close();document.body.dataset.view='w';scr='code';draw()};
+/** המכשיר מפסיק להיות מכשיר מנהל עד שמזינים שוב את הקוד */
+const lock=()=>{PIN='';setKV('pin','').catch(()=>{});if(document.body.dataset.view==='m')view('w')};
+const askCode=async()=>{TOK='';PIN='';IV='';BASE=[];ITEMS=[];await write('kv',s=>{s.delete('tok');s.delete('pin');s.delete('items')});camStop();typing=false;cur=strange=null;if($('dlg').open)$('dlg').close();document.body.dataset.view='w';scr='code';draw()};
 const enter=async()=>{const m=$('cm'),b=$('cok'),c=$('code').value.trim();if(!c)return;b.disabled=true;m.textContent='בודק';
  try{const j=await call({a:'enter',code:c});TOK=j.tok;await setKV('tok',TOK);net={ok:null,err:'',at:0};scr='wait';draw();await sync();if(scr==='wait'&&BASE.length){scr=WHO?'cam':'login';draw()}}
  catch(e){if($('cm')){m.textContent=e.code==='code'?'הקוד לא נכון.':e.code==='wait'?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד 10 דקות.':e.code==='key'?'הקישור כבר לא תקף. צריך לבקש קישור חדש.':e.code?'שגיאה: '+e.message:'צריך קליטה כדי להיכנס בפעם הראשונה.';b.disabled=false}}};
@@ -192,7 +194,7 @@ let install=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();i
 const tip=()=>standalone?'':ios?'<div class="say" style="font-size:15px">לפני שמתחילים באייפון: כפתור השיתוף, ואז "הוספה למסך הבית". אחר כך פותחים תמיד מהאייקון.</div>':install?'<button class="alt" data-a="install">התקנה כאייקון במסך הבית</button>':'';
 const draw=()=>{const A=$('app');topBar();if(scr==='mine'||scr==='garden')return;
  if(scr==='wait'){A.className='';A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">ספירת מלאי</p>${CFG?`<p style="text-align:center">${net.ok===false?esc(net.err==='אין קליטה'?'צריך קליטה בפתיחה הראשונה, כדי להוריד את רשימת הפריטים.':net.err):'מוריד את רשימת הפריטים'}</p>${net.ok===false?'<button class="main" data-a="retry">לנסות שוב</button>':''}`:`<p style="text-align:center">כדי להתחיל, פותחים את הקישור שקיבלתם מהמנהל, או מדביקים אותו כאן.</p><input id="lk" autocomplete="off" aria-label="קישור"><button class="main" data-a="setlink">כניסה</button>`}</div>`;return}
- if(scr==='code'){const n=pend();A.className='';A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">ספירת מלאי</p><h2 style="font-size:24px;text-align:center">קוד כניסה</h2>${n?`<div class="say">${nf(n)} ספירות שמורות בטלפון ויישלחו אחרי הכניסה.</div>`:''}<form id="cf" style="display:grid;gap:12px"><input id="code" inputmode="numeric" autocomplete="off" maxlength="20" aria-label="קוד כניסה" style="text-align:center;font-size:26px;direction:ltr"><p id="cm" class="soft" style="text-align:center">את הקוד מקבלים מהמנהל. מזינים אותו פעם אחת.</p><button class="main" id="cok">כניסה</button></form></div>`;return}
+ if(scr==='code'){const n=pend();A.className='';A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">ספירת מלאי</p><h2 style="font-size:24px;text-align:center">קוד כניסה</h2>${n?`<div class="say">${nf(n)} ספירות שמורות בטלפון ויישלחו אחרי הכניסה.</div>`:''}<form id="cf" style="display:grid;gap:12px"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" aria-label="קוד כניסה" style="text-align:center;font-size:26px;direction:ltr"><p id="cm" class="soft" style="text-align:center">את הקוד מקבלים מהמנהל. מזינים אותו פעם אחת.</p><button class="main" id="cok">כניסה</button></form></div>`;return}
  if(scr==='login'){A.className='';const W=[...new Set([...WORKERS,...(WHO&&!WORKERS.includes(WHO)?[WHO]:[])])];A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">ספירת מלאי</p><h2 style="font-size:24px;text-align:center">מי סופר?</h2>${tip()}<div class="names">${W.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div><form id="other" style="display:flex;gap:8px"><input id="own" autocomplete="off" maxlength="30" placeholder="שם אחר" aria-label="שם אחר"><button class="alt" style="flex:none">כניסה</button></form><button class="alt" data-a="boss">כניסת מנהל</button></div>`;return}
  if(scr==='cam'){A.className=typing?'typing':'';
   A.innerHTML=`<div id="cam" data-a="recam"><i id="frame"></i><b id="camMsg"></b><button id="torch" data-a="torch" hidden>פנס</button></div><div id="find"><button class="alt" id="back" data-a="cam">חזרה למצלמה</button>${linkBox()}<input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="או מקלידים שם, גודל או קוד" aria-label="חיפוש לפי שם"><div id="below">${below()}</div><div id="res"></div></div>`;
@@ -241,7 +243,7 @@ $('phone').addEventListener('click',ev=>{const b=ev.target.closest('button,[data
  case'retry':net={ok:null,err:'',at:0};draw();sync();break;
  case'setlink':{const m=parseLink($('lk').value);if(!m){toast('הקישור לא תקין');break}useLink(m);break}
  case'install':install.prompt();install=null;break;
- case'boss':askPin();break}});
+ case'boss':PIN?view('m'):askPin();break}});
 $('phone').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='cf')enter();if(e.target.id==='other'){const n=$('own').value.replace(/\s+/g,' ').trim();if(n&&n!=='מנהל')setWho(n)}});
 $('phone').addEventListener('focusin',e=>{if(e.target.id==='q'&&!typing){typing=true;$('app').className='typing';$('res').innerHTML=resHTML()}});
 $('phone').addEventListener('input',e=>{if(e.target.id==='q')$('res').innerHTML=resHTML();if(e.target.id==='nn'){strange.name=e.target.value;$('nnok').disabled=!strange.name.trim()}});
@@ -249,8 +251,8 @@ $('phone').addEventListener('change',e=>{const f=e.target.id==='ph'&&e.target.fi
 addEventListener('keydown',e=>{if(scr!=='qty'||$('dlg').open||/INPUT|SELECT/.test(e.target.tagName))return;if(/^\d$/.test(e.key))key(e.key);else if(e.key==='*'||e.key==='x')key('×');else if(e.key==='Backspace')key('d');else if(e.key==='Enter'&&e.target.tagName!=='BUTTON')commit()});
 
 /* ---------- כניסת מנהל ---------- */
-const askPin=()=>{const D=$('dlg');D.innerHTML=`<div class="head"><h2>קוד מנהל</h2><button class="x" id="dx" aria-label="סגירה">×</button></div><form id="pf" style="margin-top:14px;display:grid;gap:12px"><input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="קוד מנהל"><p id="pe" class="soft"></p><button class="main">כניסה</button></form>`;if(!D.open)D.showModal();$('dx').onclick=()=>D.close();
- $('pf').onsubmit=async e=>{e.preventDefault();$('pe').textContent='בודק';if(syncing)await syncing;PIN=$('pin').value.trim();if(!PIN)return;try{await fetchItems();try{sessionStorage.setItem('pin',PIN)}catch(x){}D.close();view('m');soon(50)}catch(x){PIN='';$('pe').textContent=x.code==='pin'?'הקוד לא נכון.':x.code?'שגיאה: '+x.message:'כניסת מנהל דורשת קליטה.'}}};
+const askPin=()=>{const D=$('dlg');D.innerHTML=`<div class="head"><h2>קוד מנהל</h2><button class="x" id="dx" aria-label="סגירה">×</button></div><form id="pf" style="margin-top:14px;display:grid;gap:12px"><input id="pin" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" style="direction:ltr;text-align:center;font-size:22px" aria-label="קוד מנהל"><p id="pe" class="soft"></p><button class="main">כניסה</button></form>`;if(!D.open)D.showModal();$('dx').onclick=()=>D.close();
+ $('pf').onsubmit=async e=>{e.preventDefault();const c=$('pin').value.trim();if(!c)return;$('pe').textContent='בודק';if(syncing)await syncing;try{const j=await call({a:'boss',code:c});PIN=j.tok;await fetchItems();await setKV('pin',PIN);D.close();view('m');soon(50)}catch(x){PIN='';if($('pe'))$('pe').textContent=x.code==='code'?'הקוד לא נכון.':x.code==='wait'?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד 10 דקות.':x.code?'שגיאה: '+x.message:'כניסת מנהל דורשת קליטה.'}}};
 const view=v=>{document.body.dataset.view=v;if(v==='m'){camStop();boss()}else{scr=WHO?'cam':'login';draw()}};
 const asBoss=list=>emit(list.map(v=>({...v,who:'מנהל'}))).then(()=>{boss();return sync()}).then(()=>boss()).catch(failBox);
 const dups=()=>{const o=[];for(const[id,l]of IDX){if(l.length<2)continue;const r=rows(id,1);if(r.length<2)continue;const reset=r.findLastIndex(e=>e.kind!=='add');for(let i=Math.max(1,reset+1);i<r.length;i++){const e=r[i];if(e.kind==='add'&&!e.knew&&!(KEEP.get(id)>=e.t)&&r.slice(Math.max(0,reset),i).some(p=>p.kind==='add'&&p.dev!==e.dev&&p.who!==e.who)){o.push(id);break}}}return o};
@@ -343,7 +345,8 @@ const detail=id=>{const x=it(id),r=rows(id,1),n=sum(r),l=(IDX.get(id)||[]).filte
  $('dr').onclick=()=>asBoss([{type:'req',item:id,name:x.name}]).then(()=>{if(D.open&&$('fv'))detail(id)})};
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 $('boss').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,id=d.id,x=id&&it(id);
- if(b.id==='exit'){PIN='';try{sessionStorage.removeItem('pin')}catch(x){}view('w');return}
+ if(b.id==='exit'){view('w');return}
+ if(b.id==='lock'){lock();toast('מסך המנהל ננעל במכשיר הזה');return}
  if(b.id==='xl'){exportDlg();return}
  if(d.by){BYM=d.by;F.g=0;boss();return}
  if(d.p){F[d.p]+=+d.d;boss();return}
@@ -370,11 +373,10 @@ const boot=async()=>{
  CFG=h||c;if(!CFG){draw();return}localStorage.setItem('cfg',JSON.stringify(CFG));if(!h)history.replaceState(null,'','#'+CFG.dep+'.'+CFG.key);
  try{await openDB();navigator.storage?.persist?.().catch(()=>{});
   DEV=await getKV('dev')||'';if(!DEV){DEV=uid();await setKV('dev',DEV)}
-  WHO=await getKV('who')||'';TOK=await getKV('tok')||'';WORKERS=await getKV('workers')||[];({n:SEQ,last:LASTROW}=await getKV('seq')||{n:0,last:''});
+  WHO=await getKV('who')||'';TOK=await getKV('tok')||'';PIN=await getKV('pin')||'';WORKERS=await getKV('workers')||[];({n:SEQ,last:LASTROW}=await getKV('seq')||{n:0,last:''});
   for(const v of await read('ev',s=>s.getAll()))EV.set(v.id,v);
   const i=await getKV('items');if(i){IV=i.ver;HEAD=i.head;FULL=i.full;setItems(i.items);rebuild()}
  }catch(e){failBox(e);return}
- try{PIN=sessionStorage.getItem('pin')||''}catch(e){}
  if(!TOK){scr='code';draw();zx().catch(()=>{});tick();return}
  if(BASE.length){if(PIN)view('m');else{scr=WHO?'cam':'login';draw()}}else draw();
  zx().catch(()=>{});tick();await sync();
