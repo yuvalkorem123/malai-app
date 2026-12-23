@@ -143,7 +143,7 @@ body{height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) e
 @media(min-width:1000px){body[data-view=w] #boss,body[data-view=m] #phone{display:none!important}#phone{margin-inline:auto}#stage{padding-inline:28px}#boss{max-width:1200px;margin-inline:auto}}
 @media(max-height:680px){#below{gap:7px}}
 .acts .alt.yes{background:linear-gradient(#ffffff2e,#ffffff00) var(--go);color:#fff;border-color:#ffffff59}
-body,#phone{background:#eef6ec url(scene.svg) center/cover}
+body{background:#e9f3e7 linear-gradient(#fff,#e3efe2) fixed}
 /* רקפות בשתי הפינות התחתונות, מאחורי הלוחות */
 #stage,#phone{position:relative}
 #stage::before,#stage::after{content:"";position:fixed;z-index:0;bottom:calc(-1*min(5vw,40px));width:min(62vw,430px);aspect-ratio:560/720;background:url(cyclamen.svg) center bottom/contain no-repeat;pointer-events:none}

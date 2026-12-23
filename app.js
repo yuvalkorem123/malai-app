@@ -52,7 +52,7 @@ const KIND=[['flower','#ec6fa0'],['herb','#8a63c9'],['tree','#f08a1d'],['flower'
 const potted=(i,c='')=>`<svg class="${c}" viewBox="0 -2 64 63" aria-hidden="true">${art(...KIND[i%10])}</svg>`;
 const sprout=k=>{const h=6+k*3,y=42-h;return`<svg viewBox="0 -2 64 63" aria-hidden="true">${k?`<path d="M32 43V${y}" stroke="#3f8d4c" stroke-width="3" stroke-linecap="round"/>`+Array.from({length:Math.ceil(k/2)},(_,i)=>{const q=40-i*6;return`<path d="M32 ${q}c-3-8-10-9-14-7 2 6 8 9 14 7zM32 ${q-2}c3-8 10-9 14-7-2 6-8 9-14 7z" fill="${i%2?'#57a863':'#3f8d4c'}"/>`}).join('')+(k>6?`<circle cx="32" cy="${y}" r="${k-3}" fill="#f3a6c4"/>`:''):''}<path d="M20 44h24l-3 16H23z" fill="#b9603c"/><path d="M34 44h10l-3 16h-7z" fill="#98492b"/><path d="M18 41h28v5H18z" fill="#cc7450"/><path d="M21 41h22v2H21z" fill="#5a3b27"/></svg>`};
 
-const APP_VER='7e4a02bc';
+const APP_VER='1bd3798f';
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
