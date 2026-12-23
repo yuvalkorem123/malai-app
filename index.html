@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>מלאי גליל צמחים</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#d9ecd8">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מלאי">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-view="w">
+<div id="stage">
+ <section id="phone" aria-label="מסך העובד"><button id="upd" hidden>יש גרסה חדשה. נגיעה לעדכון</button><div id="top"></div><div id="app"></div><div id="toast" role="status"></div><button id="cheer" aria-live="polite"></button></section>
+ <main id="boss">
+  <div id="bosstop"><b>מסך המנהל</b><button class="alt" id="exit">יציאה</button></div>
+  <div id="sum"></div>
+  <div class="sec"><h2 id="bkh"></h2><p>כל ספירה נשמרת קודם בטלפון, אחר כך בגיליון, וממנו יוצאים עותק לילי ועותק במייל.</p><div id="bk"></div></div>
+  <div class="sec" id="todoS"><h2 id="todoh"></h2><div id="todo"></div><div class="pager" id="tp"></div></div>
+  <div class="sec"><h2 id="zh"></h2><p id="zp"></p><div class="acts"><button class="alt yes" data-m="z1">מה נמצא</button><button class="alt" data-m="z0">מה עוד לא נמצא</button></div></div>
+  <div class="sec"><h2>התקדמות לפי ספק</h2><p>לחיצה על ספק מציגה מה עוד לא נספר ממנו.</p><div id="grp"></div><div class="pager" id="sp"></div></div>
+  <div class="sec"><h2>הפרשים מול הטבלה</h2><p>מהגדול לקטן, רק פריטים שנספרו. לחיצה על פריט מראה מי ספר ומתי.</p>
+   <div class="filt"><input id="gq" type="search" placeholder="חיפוש שם או קוד" aria-label="חיפוש בהפרשים"><select id="gg" aria-label="ספק"></select><select id="gt" aria-label="גודל הפער"><option value="0">כל פער</option><option value="10" selected>מעל 10%</option><option value="25">מעל 25%</option></select><select id="gk" aria-label="סוג הפער"><option value="">חסר ועודף</option><option value="m">רק חסר</option><option value="o">רק עודף</option><option value="f">0 בטבלה ונמצאו</option><option value="n">מינוס בטבלה</option><option value="z">לא נמצאו</option></select></div>
+   <div class="seg" id="by"><button data-by="u">יחידות</button><button data-by="p">אחוזים</button><button data-by="s">שקלים</button></div>
+   <div class="key soft"><span><i style="background:var(--over)"></i>יותר מהטבלה</span><span><i style="background:var(--miss)"></i>חסר</span></div>
+   <div id="gaps"></div><div class="pager" id="gp"></div></div>
+  <div id="two"><div class="sec"><h2>מי ספר</h2><p>מספר הפריטים שכל עובד ספר</p><div id="whos"></div></div>
+  <div class="sec"><h2>קצב הספירה</h2><p id="pace"></p><div id="hours"></div></div></div>
+  <div class="sec"><h2 id="lefth"></h2><p>מהכמות הגדולה בטבלה לקטנה.</p><div class="filt two"><input id="lq" type="search" placeholder="חיפוש שם או קוד" aria-label="חיפוש ברשימת מה שנותר"><select id="lg" aria-label="ספק"></select><select id="lz" aria-label="מלאי בטבלה"><option value="">עם מלאי בטבלה</option><option value="0">עם 0 בטבלה</option></select></div><div id="left"></div><div class="pager" id="lp"></div><div id="zero"></div></div>
+  <div class="sec"><button class="main" id="xl">ייצוא לאקסל</button></div>
+ </main>
+</div>
+<dialog id="dlg"></dialog>
+<script src="zxing.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
