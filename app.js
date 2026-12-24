@@ -50,7 +50,7 @@ const okVal=()=>/\d$/.test(val);
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 
-const APP_VER='08b7c404',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='9f1214a7',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -139,7 +139,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const lock=()=>{PIN='';setKV('pin','').catch(()=>{});if(document.body.dataset.view==='m')view('w')};
 const askCode=async()=>{TOK='';PIN='';IV='';BASE=[];ITEMS=[];await write('kv',s=>{s.delete('tok');s.delete('pin');s.delete('items')});camStop();typing=false;cur=strange=null;if($('dlg').open)$('dlg').close();document.body.dataset.view='w';scr='code';draw()};
 const enter=async()=>{const m=$('cm'),b=$('cok'),c=$('code').value.trim();if(!c)return;if(!CFG&&!DEPLOY){m.textContent='המערכת עוד לא הופעלה. אפשר לנסות שוב מאוחר יותר.';return}b.disabled=true;m.textContent='בודק';
- try{const j=await call({a:'enter',code:c});if(!CFG||CFG.key!==j.key){CFG={dep:CFG?.dep||DEPLOY,key:j.key};localStorage.setItem('cfg',JSON.stringify(CFG));await loadDB()}TOK=j.tok;await setKV('tok',TOK);net={ok:null,err:'',at:0};scr='wait';draw();await sync();if(scr==='wait'&&BASE.length){scr=WHO?'list':'login';draw()}}
+ try{const j=await call({a:'enter',code:c});if(!CFG||CFG.key!==j.key){CFG={dep:CFG?.dep||DEPLOY,key:j.key};localStorage.setItem('cfg',JSON.stringify(CFG));await loadDB()}TOK=j.tok;await setKV('tok',TOK);net={ok:null,err:'',at:0};scr='wait';draw();await sync();if(scr==='wait'&&BASE.length){scr='login';draw()}}
  catch(e){if($('cm')){m.textContent=e.code==='code'?'הקוד לא נכון.':e.code==='wait'?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד 10 דקות.':e.code?'שגיאה: '+e.message:'צריך קליטה כדי להיכנס בפעם הראשונה.';b.disabled=false}}};
 
 /* ---------- מצלמה ---------- */
@@ -244,7 +244,7 @@ const draw=()=>{const A=$('app');if(sheet&&scr!=='cam')sheetShut();topBar();if(s
  if(scr==='list'){A.className='';listMax=60;const c=done(WHO);A.innerHTML=`<div class="pad" id="mypage"><div><h2>שלום ${esc(WHO)}</h2><p class="soft" id="mycount">${c?`ספרת עד כה ${items(c)}`:'מתחילים לספור'}</p></div><div id="mylist">${myList()}</div><button class="main" data-a="start">${c?'להמשיך לספור':'להתחיל לספור'}</button></div>`;return}
  if(scr==='wait'){A.className='';A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p><p style="text-align:center">${net.ok===false?esc(net.err==='אין קליטה'?'צריך קליטה בפתיחה הראשונה, כדי להוריד את רשימת הפריטים.':net.err):'מוריד את רשימת הפריטים'}</p>${net.ok===false?'<button class="main" data-a="retry">לנסות שוב</button>':''}</div>`;return}
  if(scr==='code'){const n=pend();A.className='';A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p><h2 style="font-size:21px;text-align:center">להתחברות נא הזן קוד זיהוי</h2>${n?`<div class="say">${nf(n)} ספירות שמורות בטלפון ויישלחו אחרי הכניסה.</div>`:''}<form id="cf" style="display:grid;gap:12px"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" aria-label="קוד זיהוי" style="text-align:center;font-size:26px;direction:ltr"><p id="cm" class="soft" style="text-align:center"></p><button class="main" id="cok">כניסה</button></form>${tip()}</div>`;return}
- if(scr==='login'){A.className='';const W=[...new Set([...WORKERS,...(WHO&&!WORKERS.includes(WHO)?[WHO]:[])])];A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p>${together()}<h2 style="font-size:24px;text-align:center">מי סופר?</h2>${tip()}<div class="names">${W.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div><form id="other" style="display:flex;gap:8px"><input id="own" autocomplete="off" maxlength="30" placeholder="שם אחר" aria-label="שם אחר"><button class="alt" style="flex:none">כניסה</button></form><button class="alt" data-a="boss">כניסת מנהל</button></div>`;return}
+ if(scr==='login'){A.className='';const W=[...new Set([...WORKERS,...(WHO&&!WORKERS.includes(WHO)?[WHO]:[])])];A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="wel">ברוכים הבאים לאפליקציית ספירת המלאי של גליל צמחים</p>${together()}<h2 style="font-size:20px;text-align:center;line-height:1.3">לפני שנתחיל לספור, נא בחר מי הסופר</h2>${ios?'':tip()}<div class="names">${W.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div><form id="other" style="display:flex;gap:8px"><input id="own" autocomplete="off" maxlength="30" placeholder="שם אחר" aria-label="שם אחר"><button class="alt" style="flex:none">כניסה</button></form><button class="alt" data-a="boss">כניסת מנהל</button></div>`;return}
  if(scr==='cam'){A.className=typing?'typing':'';
   A.innerHTML=`<div id="cam" data-a="recam"><i id="frame"></i><b id="camMsg"></b><button id="torch" data-a="torch" hidden>פנס</button><button id="zoom" data-a="zoom" hidden>הגדלה</button></div><div id="find"><button class="alt" id="back" data-a="cam">חזרה למצלמה</button>${linkBox()}<label id="ask" for="q"><b>הברקוד לא נקרא / פריט שאינו קיים?</b> הזן שם או קוד למטה</label><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="הקלד שם / קוד פריט" aria-label="חיפוש לפי שם"><div id="below">${below()}</div><div id="res"></div></div>`;
   camPaint();guideReset();if(typing){$('q').value=fromQ;$('res').innerHTML=resHTML();$('q').focus()}else camWake();return}
@@ -306,7 +306,7 @@ addEventListener('keydown',e=>{if(scr!=='qty'||$('dlg').open||/INPUT|SELECT/.tes
 /* ---------- כניסת מנהל ---------- */
 const askPin=()=>{const D=$('dlg');D.innerHTML=`<div class="head"><h2>קוד מנהל</h2><button class="x" id="dx" aria-label="סגירה">×</button></div><form id="pf" style="margin-top:14px;display:grid;gap:12px"><input id="pin" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" style="direction:ltr;text-align:center;font-size:22px" aria-label="קוד מנהל"><p id="pe" class="soft"></p><button class="main">כניסה</button></form>`;if(!D.open)D.showModal();$('dx').onclick=()=>D.close();
  $('pf').onsubmit=async e=>{e.preventDefault();const c=$('pin').value.trim();if(!c)return;$('pe').textContent='בודק';if(syncing)await syncing;try{const j=await call({a:'boss',code:c});PIN=j.tok;await fetchItems();await setKV('pin',PIN);D.close();view('m');soon(50)}catch(x){PIN='';if($('pe'))$('pe').textContent=x.code==='code'?'הקוד לא נכון.':x.code==='wait'?'יותר מדי ניסיונות. אפשר לנסות שוב בעוד 10 דקות.':x.code?'שגיאה: '+x.message:'כניסת מנהל דורשת קליטה.'}}};
-const view=v=>{document.body.dataset.view=v;if(v==='m'){camStop();boss()}else{scr=WHO?'list':'login';draw()}};
+const view=v=>{document.body.dataset.view=v;if(v==='m'){camStop();boss()}else{scr='login';draw()}};
 const asBoss=list=>emit(list.map(v=>({...v,who:'מנהל'}))).then(()=>{boss();return sync()}).then(()=>boss()).catch(failBox);
 const dups=()=>{const o=[];for(const[id,l]of IDX){if(l.length<2)continue;const r=rows(id,1);if(r.length<2)continue;const reset=r.findLastIndex(e=>e.kind!=='add');for(let i=Math.max(1,reset+1);i<r.length;i++){const e=r[i];if(e.kind==='add'&&!e.knew&&!(KEEP.get(id)>=e.t)&&r.slice(Math.max(0,reset),i).some(p=>p.kind==='add'&&p.dev!==e.dev&&p.who!==e.who)){o.push(id);break}}}return o};
 /* ---------- קובץ אקסל ---------- */
@@ -430,9 +430,9 @@ const boot=async()=>{
  CFG=h||c;if(CFG&&DEPLOY)CFG.dep=DEPLOY;
  if(CFG){localStorage.setItem('cfg',JSON.stringify(CFG));try{await loadDB()}catch(e){failBox(e);return}}
  if(!TOK){scr='code';draw();zx().catch(()=>{});tick();nativeTick();return}
- if(BASE.length){if(PIN)view('m');else{scr=WHO?'list':'login';draw()}}else draw();
+ if(BASE.length)scr='login';draw();
  zx().catch(()=>{});tick();nativeTick();await sync();
- if(scr==='wait'&&BASE.length){if(PIN)view('m');else{scr=WHO?'list':'login';draw()}}};
+ if(scr==='wait'&&BASE.length){scr='login';draw()}};
 if(!ios){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}
 let waiting=null;
 const offerUpdate=w=>{waiting=w;$('upd').hidden=false};
