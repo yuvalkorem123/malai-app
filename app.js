@@ -49,7 +49,7 @@ const okVal=()=>val!==''&&!val.endsWith('×');
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 
-const APP_VER='24f43146',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='402b2649',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -209,7 +209,8 @@ const below=()=>{const r=Object.keys(REDO).filter(k=>BY.has(k));return`${r.lengt
 const refreshCam=()=>{const b=$('below');if(b)b.innerHTML=below()};
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let install=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;if(scr==='login'||scr==='code')draw()});
-const tip=()=>!standalone&&install?'<button class="alt" data-a="install">התקנה כאייקון במסך הבית</button>':'';
+/* באייפון האייקון והדפדפן שומרים נתונים בנפרד, וספארי עלול למחוק נתונים אחרי שבוע בלי שימוש. לכן סופרים רק מהאייקון */
+const tip=()=>standalone?'':ios?`<div class="say" style="font-size:15px">${pend()?'יש כאן ספירות שעוד לא נשלחו. קודם נכנסים עם קליטה ומחכים ל"הכול נשלח", ורק אז עוברים לאייקון.':'באייפון: לוחצים על כפתור השיתוף, ואז "הוספה למסך הבית". אחר כך פותחים תמיד מהאייקון.'}</div>`:install?'<button class="alt" data-a="install">התקנה כאייקון במסך הבית</button>':'';
 const draw=()=>{const A=$('app');topBar();if(scr==='mine')return;
  if(scr==='wait'){A.className='';A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p><p style="text-align:center">${net.ok===false?esc(net.err==='אין קליטה'?'צריך קליטה בפתיחה הראשונה, כדי להוריד את רשימת הפריטים.':net.err):'מוריד את רשימת הפריטים'}</p>${net.ok===false?'<button class="main" data-a="retry">לנסות שוב</button>':''}</div>`;return}
  if(scr==='code'){const n=pend();A.className='';A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p><h2 style="font-size:21px;text-align:center">להתחברות נא הזן קוד זיהוי</h2>${n?`<div class="say">${nf(n)} ספירות שמורות בטלפון ויישלחו אחרי הכניסה.</div>`:''}<form id="cf" style="display:grid;gap:12px"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" aria-label="קוד זיהוי" style="text-align:center;font-size:26px;direction:ltr"><p id="cm" class="soft" style="text-align:center"></p><button class="main" id="cok">כניסה</button></form>${tip()}</div>`;return}
