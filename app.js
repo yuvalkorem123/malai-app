@@ -52,7 +52,7 @@ const KIND=[['flower','#ec6fa0'],['herb','#8a63c9'],['tree','#f08a1d'],['flower'
 const potted=(i,c='')=>`<svg class="${c}" viewBox="0 -2 64 63" aria-hidden="true">${art(...KIND[i%10])}</svg>`;
 const sprout=k=>{const h=6+k*3,y=42-h;return`<svg viewBox="0 -2 64 63" aria-hidden="true">${k?`<path d="M32 43V${y}" stroke="#3f8d4c" stroke-width="3" stroke-linecap="round"/>`+Array.from({length:Math.ceil(k/2)},(_,i)=>{const q=40-i*6;return`<path d="M32 ${q}c-3-8-10-9-14-7 2 6 8 9 14 7zM32 ${q-2}c3-8 10-9 14-7-2 6-8 9-14 7z" fill="${i%2?'#57a863':'#3f8d4c'}"/>`}).join('')+(k>6?`<circle cx="32" cy="${y}" r="${k-3}" fill="#f3a6c4"/>`:''):''}<path d="M20 44h24l-3 16H23z" fill="#b9603c"/><path d="M34 44h10l-3 16h-7z" fill="#98492b"/><path d="M18 41h28v5H18z" fill="#cc7450"/><path d="M21 41h22v2H21z" fill="#5a3b27"/></svg>`};
 
-const APP_VER='aee81a30',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='efcc4285',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -146,32 +146,40 @@ const enter=async()=>{const m=$('cm'),b=$('cok'),c=$('code').value.trim();if(!c)
 
 /* ---------- מצלמה ---------- */
 const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vid.setAttribute('playsinline','');vid.setAttribute('muted','');
-let stream=null,camErr='',starting=false,torch=false,lastCode='',empty=0,cand='',idle,decodeMs=0;
+let stream=null,camErr='',starting=false,torch=false,lastCode='',empty=0,idle,decodeMs=0;
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
 const camOn=()=>scr==='cam'&&!typing&&document.visibilityState==='visible'&&document.body.dataset.view==='w';
 const camWake=async()=>{clearTimeout(idle);if(stream||starting||!camOn())return;starting=true;camErr='';
- try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
   stream=s;const tr=s.getVideoTracks()[0];tr.onended=()=>{stream=null;setTimeout(camWake,300)};vid.srcObject=s;await vid.play().catch(()=>{});
-  const cap=tr.getCapabilities?tr.getCapabilities():{};torchable=!!cap.torch;if(cap.focusMode&&cap.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+  const cap=tr.getCapabilities?tr.getCapabilities():{};torchable=!!cap.torch;zoomMax=cap.zoom&&cap.zoom.max>=1.8?Math.min(2.2,cap.zoom.max):0;setZoom();if(cap.focusMode&&cap.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
   if(!camOn())camStop()}
  catch(e){camErr=e.name==='NotAllowedError'?'אין הרשאה למצלמה. צריך לאשר מצלמה לאפליקציה בהגדרות הטלפון, או לחפש לפי שם.':e.name==='NotFoundError'?'לא נמצאה מצלמה. אפשר לחפש לפי שם.':'המצלמה לא נפתחה. נגיעה כאן מנסה שוב.'}
  starting=false;camPaint()};
-let torchable=false;
+let torchable=false,zoomMax=0,zoomed=false;
+const setZoom=()=>{if(zoomMax&&stream)stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:zoomed?zoomMax:1}]}).catch(()=>{})};
 const camStop=()=>{clearTimeout(idle);if(stream){stream.getTracks().forEach(t=>{t.onended=null;t.stop()});stream=null;torch=false}};
-const camPaint=()=>{const c=$('cam');if(!c)return;if(vid.parentNode!==c)c.prepend(vid);if(stream&&vid.paused)vid.play().catch(()=>{});$('camMsg').textContent=camErr||(stream?'מכוונים את הברקוד למסגרת':'פותח מצלמה');$('torch').hidden=!torchable||!stream};
-let zxReady=null;
-const zx=()=>zxReady||(zxReady=(async()=>{ZXingWASM.setZXingModuleOverrides({locateFile:p=>p.endsWith('.wasm')?new URL('zxing_reader.wasm',document.baseURI).href:p});await ZXingWASM.getZXingModule()})().catch(e=>{zxReady=null;throw e}));
-const FORMATS=['EAN13','EAN8','UPCA','UPCE','Code128','Code39','Code93','ITF','Codabar','QRCode','DataMatrix'];
-const decode=async im=>(await ZXingWASM.readBarcodes(im,{formats:FORMATS,tryHarder:true,tryRotate:true,tryInvert:false,tryDownscale:true,maxNumberOfSymbols:1})).filter(r=>r.isValid&&r.text)[0]?.text||'';
-const tick=async()=>{let next=70;try{if(camOn()&&stream&&vid.readyState>=2&&vid.videoWidth&&!locked){await zx();
-  const W=vid.videoWidth,H=vid.videoHeight,bw=vid.clientWidth||W,bh=vid.clientHeight||H,k=Math.max(bw/W,bh/H),sw=Math.min(W,bw/k*.92),sh=Math.min(H,bh/k*.62),s=Math.min(1,900/sw);
+const camPaint=()=>{const c=$('cam');if(!c)return;if(vid.parentNode!==c)c.prepend(vid);if(stream&&vid.paused)vid.play().catch(()=>{});$('camMsg').textContent=camErr||(stream?'מכוונים את הברקוד למסגרת':'פותח מצלמה');$('torch').hidden=!torchable||!stream;$('zoom').hidden=!zoomMax||!stream;$('zoom').setAttribute('aria-pressed',zoomed)};
+/* שני קוראים במקביל: הסורק של האפליקציה, ובאנדרואיד גם הסורק המובנה של הטלפון. הראשון שמזהה קובע */
+let reader=null,job=null,jobId=0,native=null,nativeBusy=false,first='',firstAt=0,reads=0;
+const zx=async()=>{if(reader)return;reader=new Worker('scan.js');reader.onmessage=e=>{const m=e.data;if(m.id&&job&&m.id===job.id){decodeMs=m.ms;const ok=job.ok;job=null;ok(m.r)}else if(m.err)console.warn('scan',m.err)};reader.onerror=e=>{console.warn('scan',e.message);if(job){const ok=job.ok;job=null;ok(null)}reader=null};
+ if('BarcodeDetector'in window)try{const want=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code','data_matrix'],have=await BarcodeDetector.getSupportedFormats(),f=want.filter(x=>have.includes(x));if(f.length)native=new BarcodeDetector({formats:f})}catch(e){}};
+const decode=(im,w,h)=>new Promise(ok=>{job={id:++jobId,ok};reader.postMessage({id:jobId,data:im.data.buffer,w,h},[im.data.buffer])});
+/** לסוגים האלה יש ספרת ביקורת. אם הקוד גם נמצא ברשימה, קריאה אחת מספיקה. ברקוד מסוג אחר נקרא פעמיים, וברקוד שלא ברשימה שלוש פעמים, כי אולי הוא נקרא לא נכון */
+const SURE=/^(ean|upc|code128|qr|datamatrix)/;
+const got=(r,strip)=>{if(!r){return}empty=0;const code=r.text,f=String(r.format).toLowerCase().replace(/[^a-z0-9]/g,'');if(code===lastCode||!camOn()||locked||!code)return;
+ const now=Date.now(),known=byCode(code)!==undefined;reads=first===code&&now-firstAt<1500?reads+1:1;first=code;firstAt=now;if(reads>=(known?SURE.test(f)?1:2:3)){first='';lastCode=code;onScan(code)}};
+const canRead=()=>camOn()&&stream&&vid.readyState>=2&&vid.videoWidth&&!locked;
+const tick=async()=>{let next=20;try{if(canRead()){await zx();
+  const W=vid.videoWidth,H=vid.videoHeight,bw=vid.clientWidth||W,bh=vid.clientHeight||H,k=Math.max(bw/W,bh/H),sw=Math.min(W,bw/k*.94),sh=Math.min(H,bh/k*.62,sw*.62),s=Math.min(1,1000/sw);
   cv.width=Math.round(sw*s);cv.height=Math.round(sh*s);cx.drawImage(vid,(W-sw)/2,(H-sh)/2,sw,sh,0,0,cv.width,cv.height);
-  const t0=performance.now(),code=await decode(cx.getImageData(0,0,cv.width,cv.height));decodeMs=performance.now()-t0;next=Math.max(30,Math.min(150,decodeMs*.5));
-  if(!code){if(++empty>7)lastCode='';cand=''}
-  else{empty=0;if(code!==lastCode&&camOn()&&!locked){if(cand===code){cand='';lastCode=code;onScan(code)}else{cand=code;next=10}}}
- }else next=150}catch(e){console.warn('scan',e);next=800}setTimeout(tick,next)};
+  const r=await decode(cx.getImageData(0,0,cv.width,cv.height),cv.width,cv.height);if(r)got(r);else if(++empty>5)lastCode=''}
+ else next=120}catch(e){console.warn('scan',e);next=800}setTimeout(tick,next)};
+const nativeTick=async()=>{let next=40;try{if(native&&canRead()){const l=await native.detect(vid),W=vid.videoWidth,H=vid.videoHeight,bw=vid.clientWidth||W,bh=vid.clientHeight||H,k=Math.max(bw/W,bh/H);
+  /* רק ברקוד שמרכזו בתוך המסגרת, כדי לא לקרוא תווית של הצמח השכן */
+  const c=l.filter(b=>{const x=b.boundingBox.x+b.boundingBox.width/2-W/2,y=b.boundingBox.y+b.boundingBox.height/2-H/2;return Math.abs(x)<bw/k*.46&&Math.abs(y)<bh/k*.31})[0];if(c)got({text:c.rawValue,format:c.format})}else next=200}catch(e){next=1000}setTimeout(nativeTick,next)};
 const onScan=raw=>{const id=byCode(raw);locked=true;$('cam')?.classList.add('hit');beep(1200,.06);
- setTimeout(()=>{locked=false;fromQ='';if(id!==undefined&&BY.has(real(id))){open(real(id))}else{typing=false;strange={name:'',code:raw,...looks('',3)};cur=null;val='';skipped=null;scr='unknown';draw()}},110)};
+ setTimeout(()=>{locked=false;fromQ='';if(id!==undefined&&BY.has(real(id))){open(real(id))}else{typing=false;strange={name:'',code:raw,...looks('',3)};cur=null;val='';skipped=null;scr='unknown';draw()}},60)};
 
 /* ---------- מסך העובד ---------- */
 let scr='wait',cur=null,val='',kind='add',typing=false,strange=null,locked=false,skipped=null,wasSeen=false,linkCode='',busy=false,bloom=false,ct;
@@ -197,7 +205,7 @@ const draw=()=>{const A=$('app');topBar();if(scr==='mine'||scr==='garden')return
  if(scr==='code'){const n=pend();A.className='';A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p><h2 style="font-size:21px;text-align:center">להתחברות נא הזן קוד זיהוי</h2>${n?`<div class="say">${nf(n)} ספירות שמורות בטלפון ויישלחו אחרי הכניסה.</div>`:''}<form id="cf" style="display:grid;gap:12px"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" aria-label="קוד זיהוי" style="text-align:center;font-size:26px;direction:ltr"><p id="cm" class="soft" style="text-align:center"></p><button class="main" id="cok">כניסה</button></form>${tip()}</div>`;return}
  if(scr==='login'){A.className='';const W=[...new Set([...WORKERS,...(WHO&&!WORKERS.includes(WHO)?[WHO]:[])])];A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p><h2 style="font-size:24px;text-align:center">מי סופר?</h2>${tip()}<div class="names">${W.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div><form id="other" style="display:flex;gap:8px"><input id="own" autocomplete="off" maxlength="30" placeholder="שם אחר" aria-label="שם אחר"><button class="alt" style="flex:none">כניסה</button></form><button class="alt" data-a="boss">כניסת מנהל</button></div>`;return}
  if(scr==='cam'){A.className=typing?'typing':'';
-  A.innerHTML=`<div id="cam" data-a="recam"><i id="frame"></i><b id="camMsg"></b><button id="torch" data-a="torch" hidden>פנס</button></div><div id="find"><button class="alt" id="back" data-a="cam">חזרה למצלמה</button>${linkBox()}<input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="או מקלידים שם, גודל או קוד" aria-label="חיפוש לפי שם"><div id="below">${below()}</div><div id="res"></div></div>`;
+  A.innerHTML=`<div id="cam" data-a="recam"><i id="frame"></i><b id="camMsg"></b><button id="torch" data-a="torch" hidden>פנס</button><button id="zoom" data-a="zoom" hidden>הגדלה</button></div><div id="find"><button class="alt" id="back" data-a="cam">חזרה למצלמה</button>${linkBox()}<input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="או מקלידים שם, גודל או קוד" aria-label="חיפוש לפי שם"><div id="below">${below()}</div><div id="res"></div></div>`;
   camPaint();if(typing){$('q').value=fromQ;$('res').innerHTML=resHTML();$('q').focus()}else camWake();return}
  clearTimeout(idle);idle=setTimeout(()=>{if(!camOn())camStop()},45000);
  A.className='';const x=cur!==null?it(cur):strange;
@@ -233,6 +241,7 @@ $('phone').addEventListener('click',ev=>{const b=ev.target.closest('button,[data
  switch(d.a){
  case'recam':if(camErr||!stream){camErr='';camWake()}break;
  case'torch':torch=!torch;stream?.getVideoTracks()[0].applyConstraints({advanced:[{torch}]}).catch(()=>{});b.setAttribute('aria-pressed',torch);break;
+ case'zoom':zoomed=!zoomed;setZoom();camPaint();break;
  case'cam':typing=false;linkCode='';home();break;case'same':skipped=cur;home();toast('לא נוסף כלום');break;case'unskip':fromQ='';open(skipped);break;
  case'back':if(scr==='new'&&strange.code&&!strange.typed)scr='unknown';else if(scr==='qty'&&strange)scr='new';else if(scr==='qty'&&wasSeen)scr='seen';else{home(fromQ);break}draw();break;
  case'more':scr='qty';draw();break;case'save':commit();break;case'newqty':scr='qty';kind='add';wasSeen=false;draw();break;
@@ -375,9 +384,9 @@ const boot=async()=>{
  const h=parseLink(location.hash);let c=null;try{c=JSON.parse(localStorage.getItem('cfg'))}catch(e){}
  CFG=h||c;if(CFG&&DEPLOY)CFG.dep=DEPLOY;
  if(CFG){localStorage.setItem('cfg',JSON.stringify(CFG));try{await loadDB()}catch(e){failBox(e);return}}
- if(!TOK){scr='code';draw();zx().catch(()=>{});tick();return}
+ if(!TOK){scr='code';draw();zx().catch(()=>{});tick();nativeTick();return}
  if(BASE.length){if(PIN)view('m');else{scr=WHO?'cam':'login';draw()}}else draw();
- zx().catch(()=>{});tick();await sync();
+ zx().catch(()=>{});tick();nativeTick();await sync();
  if(scr==='wait'&&BASE.length){if(PIN)view('m');else{scr=WHO?'cam':'login';draw()}}};
 if(!ios){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l)}
 let waiting=null;
