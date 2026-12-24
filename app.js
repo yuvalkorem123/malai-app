@@ -50,7 +50,7 @@ const okVal=()=>/\d$/.test(val);
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 
-const APP_VER='e0e03b8c',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='28557ba2',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -148,25 +148,37 @@ let stream=null,camErr='',starting=false,torch=false,lastCode='',empty=0,idle,de
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
 const camOn=()=>scr==='cam'&&!typing&&!sheet&&document.visibilityState==='visible'&&document.body.dataset.view==='w';
 const camWake=async()=>{clearTimeout(idle);if(stream&&camOn())stream.getTracks().forEach(t=>{t.enabled=true});if(stream||starting||!camOn())return;starting=true;camErr='';
- try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+ try{const s=await camOpen();
   stream=s;const tr=s.getVideoTracks()[0];tr.onended=()=>{stream=null;setTimeout(camWake,300)};vid.srcObject=s;await vid.play().catch(()=>{});
-  const cap=tr.getCapabilities?tr.getCapabilities():{};torchable=!!cap.torch;zoomMax=cap.zoom&&cap.zoom.max>=1.8?Math.min(2.2,cap.zoom.max):0;setZoom();if(cap.focusMode&&cap.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+  const cap=tr.getCapabilities?tr.getCapabilities():{};torchable=!!cap.torch;focusable=!!(cap.focusMode&&cap.focusMode.includes('continuous'));zoomOne=cap.zoom&&cap.zoom.min>=50?100:1;zoomMax=cap.zoom&&cap.zoom.max>=1.8*zoomOne?Math.min(2.2*zoomOne,cap.zoom.max):0;zoomed=zoomWish;tune();
   if(!camOn())camStop()}
  catch(e){camErr=e.name==='NotAllowedError'?'אין הרשאה למצלמה. צריך לאשר מצלמה לאפליקציה בהגדרות הטלפון, או לחפש לפי שם.':e.name==='NotFoundError'?'לא נמצאה מצלמה. אפשר לחפש לפי שם.':'המצלמה לא נפתחה. נגיעה כאן מנסה שוב.'}
  starting=false;camPaint()};
-let torchable=false,zoomMax=0,zoomed=false;
-const setZoom=()=>{if(zoomMax&&stream)stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:zoomed?zoomMax:1}]}).catch(()=>{})};
+/* באנדרואיד המצלמה הראשית לא מתמקדת מקרוב. לכן מתחילים בהגדלה: הברקוד ממלא את המסגרת כבר ממרחק שבו התמונה חדה. מי שמכבה את ההגדלה, הבחירה נשמרת */
+const android=/Android/.test(navigator.userAgent),zoomKept=localStorage.getItem('zoom');
+let torchable=false,focusable=false,zoomMax=0,zoomOne=1,zoomWish=zoomKept?zoomKept==='1':android,zoomed=zoomWish,flipped=false,lit=false;
+/** פנס, הגדלה ומיקוד נשלחים יחד, כי כל קריאה מבטלת את הקודמת */
+const tune=async()=>{const tr=stream&&stream.getVideoTracks()[0];if(!tr)return;const o={};if(zoomMax)o.zoom=zoomed?zoomMax:zoomOne;if(torchable&&lit)o.torch=torch;if(focusable)o.focusMode='continuous';if(!Object.keys(o).length)return;
+ try{await tr.applyConstraints({advanced:[o]})}catch(e){for(const k in o)await tr.applyConstraints({advanced:[{[k]:o[k]}]}).catch(()=>{})}};
+const zoomTo=on=>{zoomed=on;tune();camPaint()};
+/** בטלפון עם כמה עדשות הדפדפן בוחר לפעמים עדשה רחבה בלי מיקוד. מצלמה 0 היא הראשית */
+const camOpen=async()=>{const size={width:{ideal:1920},height:{ideal:1080}},ask=v=>navigator.mediaDevices.getUserMedia({audio:false,video:{...v,...size}}),any=()=>ask({facingMode:{ideal:'environment'}}),num=l=>{const m=/^camera2? (\d+), facing back/.exec(l||'');return m?+m[1]:-1};
+ if(!android)return any();const kept=localStorage.getItem('cam');
+ if(kept)try{return await ask({deviceId:{exact:kept}})}catch(e){if(e.name==='NotAllowedError')throw e;localStorage.removeItem('cam')}
+ const s=await any();try{if(num(s.getVideoTracks()[0].label)>0){const main=(await navigator.mediaDevices.enumerateDevices()).find(d=>d.kind==='videoinput'&&d.deviceId&&num(d.label)===0);
+  if(main){s.getTracks().forEach(t=>t.stop());const m=await ask({deviceId:{exact:main.deviceId}});localStorage.setItem('cam',main.deviceId);return m}}}catch(e){console.warn('cam',e)}
+ return s.getVideoTracks()[0].readyState==='live'?s:any()};
 /** ביציאה קצרה המצלמה רק מושהית. סגירה ופתיחה מחדש גורמת לאייפון לבקש שוב אישור */
 const camRest=()=>{clearTimeout(idle);if(stream)stream.getTracks().forEach(t=>{t.enabled=false});idle=setTimeout(()=>{if(!camOn())camStop()},180000)};
 const camStop=()=>{clearTimeout(idle);if(stream){stream.getTracks().forEach(t=>{t.onended=null;t.stop()});stream=null;torch=false}};
 /* הכוונה לפי מה שנראה בתמונה. scan.js מוצא היכן יש פסים, גם כשאי אפשר עדיין לקרוא אותם */
-const HINT={near:'להתקרב קצת לברקוד',far:'להתרחק קצת מהברקוד',centre:'למקם את הברקוד במרכז המסגרת',dark:'חשוך כאן, כדאי להדליק פנס',steady:'להחזיק את הטלפון יציב',bad:'הברקוד לא קריא? נגיעה כאן להקלדה ידנית'};
+const HINT={near:'להתקרב קצת לברקוד',far:'להתרחק קצת מהברקוד',centre:'למקם את הברקוד במרכז המסגרת',dark:'חשוך כאן, כדאי להדליק פנס',steady:'להחזיק את הטלפון יציב',back:'להרחיק קצת ולהחזיק יציב',bad:'הברקוד לא קריא? נגיעה כאן להקלדה ידנית'};
 let hint='',hintNext='',hintAt=0,sawAt=0,lostAt=0,slow=false;
 const hintPaint=()=>{const m=$('camMsg');if(!m)return;m.textContent=camErr||(!stream?'פותח מצלמה':HINT[hint]||'מכוונים את הברקוד למסגרת');$('ask')?.classList.toggle('on',slow);m.className=hint&&stream&&!camErr?'tip':'';m.dataset.a=hint==='bad'?'type':'recam'};
-const guide=(see,ms=Date.now())=>{let h='';if(see&&see.w){lostAt=0;if(!sawAt)sawAt=ms;const wait=ms-sawAt;if(wait>6000)h='bad';else if(wait>900)h=see.edge?'far':Math.abs(see.x)>.22||Math.abs(see.y)>.22?'centre':see.w<.42?'near':see.dark?'dark':'steady'}
- else{if(!lostAt)lostAt=ms;if(!slow&&ms-lostAt>9000){slow=true;hintPaint()}if(ms-lostAt>1200)sawAt=0;else h=hint;if(see&&see.dark&&!sawAt)h='dark'}
+const guide=(see,ms=Date.now())=>{let h='';if(see&&see.w){lostAt=0;if(!sawAt)sawAt=ms;const wait=ms-sawAt;if(android&&zoomMax&&!flipped&&wait>((zoomed?see.edge:see.w<.42)?900:2500)){flipped=true;zoomTo(!zoomed)}if(wait>6000)h='bad';else if(wait>900)h=see.edge?'far':Math.abs(see.x)>.22||Math.abs(see.y)>.22?'centre':see.w<.42?'near':see.dark?'dark':android&&wait>3500?'back':'steady'}
+ else{if(!lostAt)lostAt=ms;if(!slow&&ms-lostAt>9000){slow=true;hintPaint()}if(ms-lostAt>1200){sawAt=0;if(flipped){flipped=false;zoomTo(zoomWish)}}else h=hint;if(see&&see.dark&&!sawAt)h='dark'}
  if(h===hint){hintNext=h;return}if(h!==hintNext){hintNext=h;hintAt=ms;return}if(ms-hintAt>350||h==='bad'){hint=h;hintPaint()}};
-const guideReset=()=>{slow=false;hint=hintNext='';sawAt=lostAt=0};
+const guideReset=()=>{slow=false;if(flipped){flipped=false;zoomTo(zoomWish)}hint=hintNext='';sawAt=lostAt=0};
 const camPaint=()=>{const c=$('cam');if(!c)return;if(vid.parentNode!==c)c.prepend(vid);if(stream&&vid.paused)vid.play().catch(()=>{});hintPaint();$('torch').hidden=!torchable||!stream;$('zoom').hidden=!zoomMax||!stream;$('zoom').setAttribute('aria-pressed',zoomed)};
 /* שני קוראים במקביל: הסורק של האפליקציה, ובאנדרואיד גם הסורק המובנה של הטלפון. הראשון שמזהה קובע */
 let reader=null,job=null,jobId=0,native=null,nativeBusy=false,first='',firstAt=0,reads=0;
@@ -296,9 +308,9 @@ $('phone').addEventListener('click',ev=>{if(ev.target.id==='shade'){sheetShut();
  if(d.pick){open(d.pick);return}
  switch(d.a){
  case'recam':if(camErr||!stream){camErr='';camWake()}break;
- case'torch':torch=!torch;stream?.getVideoTracks()[0].applyConstraints({advanced:[{torch}]}).catch(()=>{});b.setAttribute('aria-pressed',torch);break;
+ case'torch':torch=!torch;lit=true;tune();b.setAttribute('aria-pressed',torch);break;
  case'type':guideReset();typing=true;fromQ='';draw();break;
- case'zoom':zoomed=!zoomed;setZoom();camPaint();break;
+ case'zoom':flipped=false;zoomWish=!zoomed;localStorage.setItem('zoom',zoomWish?'1':'0');zoomTo(zoomWish);break;
  case'cam':typing=false;linkCode='';home();break;case'same':skipped=cur;home();toast('לא נוסף כלום');break;case'unskip':fromQ='';open(skipped);break;
  case'back':if(editing){editing=null;cur=null;val='';scr='entry';draw();break}if(scr==='new'&&strange.code&&!strange.typed)scr='unknown';else if(scr==='qty'&&strange)scr='new';else if(scr==='qty'&&wasSeen)scr='seen';else{home(fromQ);break}draw();break;
  case'more':scr='qty';draw();break;case'save':commit();break;case'newqty':scr='qty';kind='add';wasSeen=false;draw();break;
