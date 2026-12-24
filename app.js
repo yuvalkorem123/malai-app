@@ -49,7 +49,7 @@ const okVal=()=>val!==''&&!val.endsWith('×');
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 
-const APP_VER='402b2649',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='fcf9290b',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -72,7 +72,7 @@ const looks=(name,i)=>{const a=ART.find(a=>a[0].test(name)),c=name.split(/[ ,]+/
 const setItems=list=>{const cnt=new Map(),nm=new Map();BASE=[];
  list.forEach(r=>{cnt.set(r[3],(cnt.get(r[3])||0)+1);const n=tidy(r[1]);nm.set(n,(nm.get(n)||0)+1)});
  GROUPS=[...cnt].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const gi=new Map(GROUPS.map((g,i)=>[g,i]));
- list.forEach((r,i)=>{const name=tidy(r[1])||r[0];BASE.push(prep({id:r[0],i,name,raw:r[1],...looks(name,i),price:r[2],sup:r[3],g:gi.get(r[3]),code:r[0],exp:r[4]||0,dept:r[5]||'',twin:nm.get(name)>1,bad:(r[4]||0)>BAD}))})};
+ list.forEach((r,i)=>{const name=tidy(r[1])||r[0];BASE.push(prep({id:r[0],i,name,raw:r[1],...looks(name,i),price:r[2],sup:r[3],g:gi.get(r[3]),code:r[0],exp:r[4]||0,dept:r[5]||'',twin:nm.get(name)>1,bad:(r[4]||0)>BAD,due:r[6]!==undefined?!!r[6]:!!r[4]}))})};
 const addE=e=>{const id=e.item;ALL.push(e);const l=IDX.get(id);l?l.push(e):IDX.set(id,[e]);AGG.delete(id)};
 const real=id=>{let g=0;while(ALIAS[id]&&g++<9)id=ALIAS[id];return id};
 const ordered=()=>[...EV.values()].sort((a,b)=>(a.seq??1e12)-(b.seq??1e12)||a.t-b.t);
@@ -128,7 +128,7 @@ const sync=()=>syncing||(syncing=(async()=>{clearTimeout(timer);if(!CFG||!TOK)re
    if(j.iv!==IV||PIN&&!FULL){await fetchItems();changed=true}
    if(!j.more&&!ordered().some(v=>v.seq==null&&!v.rej&&(PIN||!BOSSY[v.type])))break}
  }catch(e){if(e.code==='code'||e.code==='key'){await askCode();return}net={...net,ok:false,err:e.code==='key'?'הקישור כבר לא תקף. צריך לבקש קישור חדש.':e.code==='pin'?'קוד המנהל לא נכון.':e.code?'המערכת החזירה שגיאה: '+e.message:e.name==='TypeError'||e.name==='AbortError'?'אין קליטה':'המערכת לא ענתה, מנסה שוב לבד'};if(e.code==='pin'){lock();toast('קוד המנהל הוחלף, צריך להזין אותו שוב')}wait=pend()?12000:25000;console.warn('sync',e.message)}
- topBar();if(changed){if(scr==='login'||scr==='wait')draw();else if(scr==='cam'&&!typing)refreshCam()}boss();
+ topBar();if(changed){if(scr==='login'&&document.activeElement?.id==='own'){if($('team'))$('team').outerHTML=together()}else if(scr==='login'||scr==='wait')draw();else if(scr==='cam'&&!typing)refreshCam()}boss();
  if(document.visibilityState==='visible')soon(wait)})().finally(()=>{syncing=null}));
 addEventListener('online',()=>soon(100));addEventListener('offline',()=>{net.ok=false;net.err='אין קליטה';topBar();boss()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){soon(100);camWake()}else{camRest();if(pend())sync()}});
@@ -162,7 +162,7 @@ const camStop=()=>{clearTimeout(idle);if(stream){stream.getTracks().forEach(t=>{
 const HINT={near:'להתקרב קצת לברקוד',far:'להתרחק קצת מהברקוד',centre:'למקם את הברקוד במרכז המסגרת',dark:'חשוך כאן, כדאי להדליק פנס',steady:'להחזיק את הטלפון יציב',bad:'הברקוד לא קריא? נגיעה כאן להקלדה ידנית'};
 let hint='',hintNext='',hintAt=0,sawAt=0,lostAt=0,slow=false;
 const hintPaint=()=>{const m=$('camMsg');if(!m)return;m.textContent=camErr||(!stream?'פותח מצלמה':HINT[hint]||(slow?'לא נקרא? אפשר להקליד שם או קוד למטה':'מכוונים את הברקוד למסגרת'));m.className=hint&&stream&&!camErr?'tip':'';m.dataset.a=hint==='bad'?'type':'recam'};
-const guide=(see,ms=Date.now())=>{let h='';if(see&&see.w){lostAt=0;if(!sawAt)sawAt=ms;const wait=ms-sawAt;if(wait>6000)h='bad';else if(wait>900)h=see.edge?'far':Math.abs(see.x)>.22||Math.abs(see.y)>.3?'centre':see.w<.42?'near':see.dark?'dark':'steady'}
+const guide=(see,ms=Date.now())=>{let h='';if(see&&see.w){lostAt=0;if(!sawAt)sawAt=ms;const wait=ms-sawAt;if(wait>6000)h='bad';else if(wait>900)h=see.edge?'far':Math.abs(see.x)>.22||Math.abs(see.y)>.22?'centre':see.w<.42?'near':see.dark?'dark':'steady'}
  else{if(!lostAt)lostAt=ms;if(!slow&&ms-lostAt>9000){slow=true;hintPaint()}if(ms-lostAt>1200)sawAt=0;else h=hint;if(see&&see.dark&&!sawAt)h='dark'}
  if(h===hint){hintNext=h;return}if(h!==hintNext){hintNext=h;hintAt=ms;return}if(ms-hintAt>350||h==='bad'){hint=h;hintPaint()}};
 const guideReset=()=>{slow=false;hint=hintNext='';sawAt=lostAt=0};
@@ -178,7 +178,7 @@ const got=(r,strip)=>{if(!r){return}empty=0;const code=r.text,f=String(r.format)
  const now=Date.now(),known=byCode(code)!==undefined,sure=r.sure!==false;if(!known&&!sure)return;reads=first===code&&now-firstAt<1500?reads+1:1;first=code;firstAt=now;if(reads>=(known?(SURE.test(f)?1:2)+(sure?0:1):3)){first='';lastCode=code;onScan(code)}};
 const canRead=()=>!party&&camOn()&&stream&&vid.readyState>=2&&vid.videoWidth&&!locked;
 const tick=async()=>{let next=20;try{if(canRead()){await zx();
-  const W=vid.videoWidth,H=vid.videoHeight,bw=vid.clientWidth||W,bh=vid.clientHeight||H,k=Math.max(bw/W,bh/H),sw=Math.min(W,bw/k*.94),sh=Math.min(H,bh/k*.62,sw*.62),s=Math.min(1,1000/sw);
+  const W=vid.videoWidth,H=vid.videoHeight,bw=vid.clientWidth||W,bh=vid.clientHeight||H,k=Math.max(bw/W,bh/H),sw=Math.min(W,bw/k*.94),sh=Math.min(H,bh/k*.8,sw),s=Math.min(1,1000/sw);
   cv.width=Math.round(sw*s);cv.height=Math.round(sh*s);cx.drawImage(vid,(W-sw)/2,(H-sh)/2,sw,sh,0,0,cv.width,cv.height);
   const r=await decode(cx.getImageData(0,0,cv.width,cv.height),cv.width,cv.height);if(r&&r.r){guideReset();got(r.r)}else{if(++empty>5)lastCode='';if(r&&canRead())guide(r.see)}}
  else next=120}catch(e){console.warn('scan',e);next=800}setTimeout(tick,next)};
@@ -199,7 +199,11 @@ let party=false;
 const cheer=n=>{party=true;$('cheer').innerHTML=`<strong>כל הכבוד, ${esc(WHO)}!</strong><span>ספרת כבר</span><b>${nf(n)}</b><span>פריטים</span>`;$('cheer').classList.add('on');clearTimeout(ct);ct=setTimeout(calm,4000);setTimeout(()=>beep(1320,.16),130)};
 const calm=()=>{party=false;clearTimeout(ct);$('cheer').classList.remove('on')};
 const myCount=()=>{const n=done(WHO);return`<div id="count"><b>${esc(WHO)}</b><span>${n?`ספרת עד כה ${items(n)}`:'מתחילים לספור'}</span></div>`};
-const together=()=>{const n=done(),d=done('',new Date().setHours(0,0,0,0));return n?`<div id="team"><b>${nf(n)}</b><span>${n===1?'פריט נספר':'פריטים ספרנו יחד'}${d&&d<n?`,<br>${nf(d)} מהם היום`:''}</span></div>`:''};
+/** אחוז בלי עיגול כלפי מעלה, כדי ש-100 יופיע רק כשהכול נבדק */
+const pct=(n,t)=>{const p=t?n/t*100:0;return p<10?Math.floor(p*10)/10:Math.floor(p)};
+/** כמה מהפריטים שרשום להם מלאי כבר נבדקו. אותו חישוב כמו במסך המנהל. כולל מה שעוד לא נשלח מהטלפון הזה. גיליון ישן לא שולח את המידע, ואז אין גרף */
+const together=()=>{let t=0,n=0;for(const x of BASE)if(x.due){t++;if(rows(x.id).length)n++}if(!t)return'';const p=pct(n,t);
+ return`<div id="team"><svg viewBox="0 0 100 100" role="img" aria-label="נבדקו ${p} אחוז"><circle cx="50" cy="50" r="42"/>${n?`<circle class="on" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${Math.max(p,1.5)} 100" transform="rotate(-90 50 50)"/>`:''}<text x="50" y="59" text-anchor="middle" direction="ltr">${p}%</text></svg><span><b>התקדמות הספירה</b>${nf(n)} מתוך ${nf(t)} פריטים<br>שרשום להם מלאי</span></div>`};
 const mine=()=>{const n=pend(),l=ALL.filter(e=>e.dev===DEV&&e.kind!=='zero').sort((a,b)=>b.t-a.t).slice(0,40),rej=[...EV.values()].filter(v=>v.rej&&v.dev===DEV).length,p=document.querySelector('#app .pad'),y=p?p.scrollTop:0;
  $('app').className='';$('app').innerHTML=`<div class="pad"><div class="head"><h2>${n?`${nf(n)} רישומים שמורים בטלפון`:'כל הספירות שלך נשלחו'}</h2><button class="alt" data-a="cam" style="flex:none">חזרה</button></div><div class="say">${n?'הן נשמרות גם אם סוגרים את האפליקציה, ונשלחות לבד כשיש קליטה. לא למחוק את האפליקציה עד שהכול נשלח.':'כל ספירה נשמרת בטלפון ונשלחת מיד כשיש קליטה.'}${net.ok===false&&net.err?`<br>${esc(net.err)}`:''}${net.at?`<br><small>חיבור אחרון: ${ago(net.at)}</small>`:''}${rej?`<br>${rej} רישומים לא התקבלו במערכת. צריך לעדכן את המנהל.`:''}</div>${n?'<button class="alt" data-a="push">לנסות לשלוח עכשיו</button>':''}<div>${l.map(e=>`<div class="log ${e.off?'off':''}"><span>${esc(BY.get(e.item)?.name||e.item)}<br><small class="soft">${ago(e.t)}, ${e.sent&&(!e.off||e.offSent)?'נשלח':'שמור בטלפון'}</small></span><b>${nf(e.qty)}</b></div>`).join('')}</div><p class="soft" style="font-size:13px">גרסה ${APP_VER}</p></div>`;document.querySelector('#app .pad').scrollTop=y};
 const lastBox=()=>{if(skipped!==null)return`<div id="last"><span>לא נוסף: <b>${esc(it(skipped).name)}</b></span><button data-a="unskip">טעיתי, חזרה</button></div>`;const v=lastId&&EV.get(lastId);return v&&v.who===WHO?`<div id="last"><span>נשמר: <b>${esc(it(real(v.item))?.name||'')}</b>, ${nf(v.qty)}</span><button data-a="undo">ביטול</button></div>`:''};
@@ -309,7 +313,7 @@ const boss=()=>{if(document.body.dataset.view!=='m')return;options();
  for(const x of ITEMS){const a=agg(x.id);if(a.c&&!x.pending){val+=a.n*x.price;if(a.n>0)kinds++}if(x.exp>0&&!x.bad)tv+=x.exp*x.price;if(x.extra){if(!x.pending&&a.c){cnt+=a.n;G0.push({x,n:a.n,g:a.n})}continue}
   if(!x.exp){zero++;if(!a.c)left0.push(x);else{if(a.n)zf++;cnt+=a.n;u+=a.n;m+=a.n*x.price;if(a.n)G0.push({x,n:a.n,g:a.n})}continue}
   P[x.g][1]++;if(x.bad){if(!a.c){wild.push(x);left.push(x)}else{P[x.g][0]++;done.push({x,n:a.n,g:0});cnt+=a.n;far++}continue}if(!a.c){left.push(x);continue}P[x.g][0]++;const g=a.n-x.exp,d={x,n:a.n,g};done.push(d);cnt+=a.n;if(x.exp>0){u+=g;m+=g*x.price}if(x.exp<0||Math.abs(g)>x.exp*.1)far++;if(g)G0.push(d)}
- const T=done.length+left.length,pc=T?Math.floor(done.length/T*100):0,okN=done.length-far,seg=(n,c)=>n?`<i style="flex:${n};background:${c}"></i>`:'';
+ const T=done.length+left.length,pc=pct(done.length,T),okN=done.length-far,seg=(n,c)=>n?`<i style="flex:${n};background:${c}"></i>`:'';
  $('sum').innerHTML=`<div class="plate"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"></div><h1><b>${pc}%</b> מהפריטים עם מלאי בטבלה נבדקו, ${nf(done.length)} מתוך ${nf(T)}</h1><div id="meter" role="img" aria-label="${okN} תואמים, ${far} עם פער, ${left.length} טרם נספרו">${seg(okN,'#7ddc9f')}${seg(far,'#ff9d7a')}${seg(left.length,'#ffffff30')}</div>
  <div class="key"><span><i style="background:#7ddc9f"></i>תואמים, פער עד 10%: ${nf(okN)}</span><span><i style="background:#ff9d7a"></i>פער מעל 10%: ${nf(far)}</span><span><i style="background:#ffffff50"></i>טרם נספרו: ${nf(left.length)}</span></div>
  <div id="facts"><div><b>${nf(val)} ₪</b><span>שווי המלאי שנספר<br>בטבלה כולה: ${nf(tv)} ₪</span></div><div><b>${sg(m)} ₪</b><span>שווי ההפרש<br>בפריטים שנספרו</span></div><div><b>${nf(kinds)}</b><span>סוגי מוצרים שנספרו</span></div><div><b>${nf(cnt)}</b><span>יחידות שנספרו<br>${sg(u)} מול הטבלה</span></div></div><p style="font-size:14px;margin-top:14px;color:#d3e6d9">האחוז מראה כמה מהטבלה נבדק, ולא מבטיח שכל מה שבשטח נספר. פריטים במינוס בטבלה לא נכנסים לסכומים, ויש להם סינון משלהם בהפרשים. השווי לפי מחיר המכירה.</p>`;
