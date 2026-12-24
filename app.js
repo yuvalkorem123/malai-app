@@ -50,7 +50,7 @@ const okVal=()=>/\d$/.test(val);
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 
-const APP_VER='11ef110d',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='9e5f8fdf',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -252,8 +252,8 @@ const askDel=id=>{const v=EV.get(id),D=$('dlg');if(!v)return;const x=it(real(v.i
 /** אחוז בלי עיגול כלפי מעלה, כדי ש-100 יופיע רק כשהכול נבדק */
 const pct=(n,t)=>{const p=t?n/t*100:0;return p<10?Math.floor(p*10)/10:Math.floor(p)};
 /** כמה מהפריטים שרשום להם מלאי כבר נבדקו. אותו חישוב כמו במסך המנהל. כולל מה שעוד לא נשלח מהטלפון הזה. גיליון ישן לא שולח את המידע, ואז אין גרף */
-const together=()=>{let t=0,n=0;for(const x of BASE)if(x.due){t++;if(rows(x.id).length)n++}if(!t)return'';const p=pct(n,t);
- return`<div id="team"><svg viewBox="0 0 100 100" role="img" aria-label="נבדקו ${p} אחוז"><circle cx="50" cy="50" r="42"/>${n?`<circle class="on" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${Math.max(p,1.5)} 100" transform="rotate(-90 50 50)"/>`:''}<text x="50" y="59" text-anchor="middle" direction="ltr">${p}%</text></svg><span><b>התקדמות הספירה</b>${nf(n)} מתוך ${nf(t)} פריטים<br>שרשום להם מלאי</span></div>`};
+const together=()=>{let n=0;for(const x of ITEMS){const r=rows(x.id);if(r.length&&r[r.length-1].kind!=='zero')n++}
+ return n?`<div id="team"><b>${nf(n)}</b><span>${n===1?'פריט כבר נספר':'פריטים כבר נספרו'}<br>על ידי כולם יחד</span></div>`:''};
 const mine=()=>{const n=pend(),l=ALL.filter(e=>e.dev===DEV&&e.kind!=='zero').sort((a,b)=>b.t-a.t).slice(0,40),rej=[...EV.values()].filter(v=>v.rej&&v.dev===DEV).length,p=document.querySelector('#app .pad'),y=p?p.scrollTop:0;
  $('app').className='';$('app').innerHTML=`<div class="pad"><div class="head"><h2>${n?`${nf(n)} רישומים שמורים בטלפון`:'כל הספירות שלך נשלחו'}</h2><button class="alt" data-a="mineback" style="flex:none">חזרה</button></div><div class="say">${n?'הן נשמרות גם אם סוגרים את האפליקציה, ונשלחות לבד כשיש קליטה. לא למחוק את האפליקציה עד שהכול נשלח.':'כל ספירה נשמרת בטלפון ונשלחת מיד כשיש קליטה.'}${net.ok===false&&net.err?`<br>${esc(net.err)}`:''}${net.at?`<br><small>חיבור אחרון: ${ago(net.at)}</small>`:''}${rej?`<br>${rej} רישומים לא התקבלו במערכת. צריך לעדכן את המנהל.`:''}</div>${n?'<button class="alt" data-a="push">לנסות לשלוח עכשיו</button>':''}<div>${l.map(e=>`<div class="log ${e.off?'off':''}"><span>${esc(BY.get(e.item)?.name||e.item)}<br><small class="soft">${ago(e.t)}, ${e.sent&&(!e.off||e.offSent)?'נשלח':'שמור בטלפון'}</small></span><b>${nf(e.qty)}</b></div>`).join('')}</div><p class="soft" style="font-size:13px">גרסה ${APP_VER}</p></div>`;document.querySelector('#app .pad').scrollTop=y};
 const lastBox=()=>{if(skipped!==null)return`<div id="last"><span>לא נוסף: <b>${esc(it(skipped).name)}</b></span><button data-a="unskip">טעיתי, חזרה</button></div>`;return''};

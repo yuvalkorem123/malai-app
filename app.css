@@ -149,7 +149,7 @@ body{background:#e9f3e7 linear-gradient(#fff,#e3efe2) fixed}
 #home,.house{display:grid;place-items:center;width:52px;height:44px;padding:0;border-radius:14px;background:#fffffff0;border:1px solid #0f4a2f2e;color:var(--deep)}#home svg,.house svg{width:28px;height:28px}
 #cam b.tip{background:var(--wait);color:#231700;font-weight:700;font-size:18px}
 #count{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--pane);border:1px solid var(--edge);border-radius:16px;padding:8px 16px;min-height:52px;font-size:17px}#count b{font-size:19px;color:var(--deep)}
-#team{display:flex;align-items:center;justify-content:center;gap:16px;color:var(--deep)}#team svg{width:104px;height:104px;flex:none}#team circle{fill:none;stroke:#dbe9dd;stroke-width:12}#team .on{stroke:#1a7f48}#team text{font-size:23px;font-weight:700;fill:var(--deep)}#team span{font-size:15px;line-height:1.4}#team b{display:block;font-size:18px}
+#team{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--deep)}#team b{font-size:52px;line-height:1;font-weight:700}#team span{font-size:16px;line-height:1.35}
 #cheer{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 20px min(48vh,420px);text-align:center;color:var(--deep);background:#f6fbf4 url(cyclamen.svg) center bottom/auto min(46vh,400px) no-repeat;opacity:0;pointer-events:none;transition:opacity .25s}
 #cheer.on{opacity:1;pointer-events:auto}#cheer strong{font-size:34px;line-height:1.2;margin-bottom:12px}#cheer b{font-size:96px;line-height:1;color:var(--pink)}#cheer span{font-size:24px;font-weight:500}
 @media(prefers-reduced-motion:reduce){#cheer{transition:none}}
