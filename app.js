@@ -48,11 +48,8 @@ const calc=()=>{const p=val.split('×').map(Number);return p.length>1&&val.split
 const okVal=()=>val!==''&&!val.endsWith('×');
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
-const KIND=[['flower','#ec6fa0'],['herb','#8a63c9'],['tree','#f08a1d'],['flower','#eebd1f'],['palm','#3f8c50'],['bush','#d0318a'],['cactus','#4d9d66'],['flower','#d8283a'],['tree','#f0c419'],['herb','#6f8fd6']];
-const potted=(i,c='')=>`<svg class="${c}" viewBox="0 -2 64 63" aria-hidden="true">${art(...KIND[i%10])}</svg>`;
-const sprout=k=>{const h=6+k*3,y=42-h;return`<svg viewBox="0 -2 64 63" aria-hidden="true">${k?`<path d="M32 43V${y}" stroke="#3f8d4c" stroke-width="3" stroke-linecap="round"/>`+Array.from({length:Math.ceil(k/2)},(_,i)=>{const q=40-i*6;return`<path d="M32 ${q}c-3-8-10-9-14-7 2 6 8 9 14 7zM32 ${q-2}c3-8 10-9 14-7-2 6-8 9-14 7z" fill="${i%2?'#57a863':'#3f8d4c'}"/>`}).join('')+(k>6?`<circle cx="32" cy="${y}" r="${k-3}" fill="#f3a6c4"/>`:''):''}<path d="M20 44h24l-3 16H23z" fill="#b9603c"/><path d="M34 44h10l-3 16h-7z" fill="#98492b"/><path d="M18 41h28v5H18z" fill="#cc7450"/><path d="M21 41h22v2H21z" fill="#5a3b27"/></svg>`};
 
-const APP_VER='efcc4285',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='24f43146',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -134,7 +131,7 @@ const sync=()=>syncing||(syncing=(async()=>{clearTimeout(timer);if(!CFG||!TOK)re
  topBar();if(changed){if(scr==='login'||scr==='wait')draw();else if(scr==='cam'&&!typing)refreshCam()}boss();
  if(document.visibilityState==='visible')soon(wait)})().finally(()=>{syncing=null}));
 addEventListener('online',()=>soon(100));addEventListener('offline',()=>{net.ok=false;net.err='אין קליטה';topBar();boss()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){soon(100);camWake()}else{camStop();if(pend())sync()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){soon(100);camWake()}else{camRest();if(pend())sync()}});
 
 /** אין אישור כניסה, או שהמנהל החליף את הקוד: רשימת הפריטים נמחקת מהטלפון, הספירות נשארות */
 /** המכשיר מפסיק להיות מכשיר מנהל עד שמזינים שוב את הקוד */
@@ -149,7 +146,7 @@ const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;vi
 let stream=null,camErr='',starting=false,torch=false,lastCode='',empty=0,idle,decodeMs=0;
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
 const camOn=()=>scr==='cam'&&!typing&&document.visibilityState==='visible'&&document.body.dataset.view==='w';
-const camWake=async()=>{clearTimeout(idle);if(stream||starting||!camOn())return;starting=true;camErr='';
+const camWake=async()=>{clearTimeout(idle);if(stream&&camOn())stream.getTracks().forEach(t=>{t.enabled=true});if(stream||starting||!camOn())return;starting=true;camErr='';
  try{const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
   stream=s;const tr=s.getVideoTracks()[0];tr.onended=()=>{stream=null;setTimeout(camWake,300)};vid.srcObject=s;await vid.play().catch(()=>{});
   const cap=tr.getCapabilities?tr.getCapabilities():{};torchable=!!cap.torch;zoomMax=cap.zoom&&cap.zoom.max>=1.8?Math.min(2.2,cap.zoom.max):0;setZoom();if(cap.focusMode&&cap.focusMode.includes('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
@@ -158,56 +155,69 @@ const camWake=async()=>{clearTimeout(idle);if(stream||starting||!camOn())return;
  starting=false;camPaint()};
 let torchable=false,zoomMax=0,zoomed=false;
 const setZoom=()=>{if(zoomMax&&stream)stream.getVideoTracks()[0].applyConstraints({advanced:[{zoom:zoomed?zoomMax:1}]}).catch(()=>{})};
+/** ביציאה קצרה המצלמה רק מושהית. סגירה ופתיחה מחדש גורמת לאייפון לבקש שוב אישור */
+const camRest=()=>{clearTimeout(idle);if(stream)stream.getTracks().forEach(t=>{t.enabled=false});idle=setTimeout(()=>{if(!camOn())camStop()},180000)};
 const camStop=()=>{clearTimeout(idle);if(stream){stream.getTracks().forEach(t=>{t.onended=null;t.stop()});stream=null;torch=false}};
-const camPaint=()=>{const c=$('cam');if(!c)return;if(vid.parentNode!==c)c.prepend(vid);if(stream&&vid.paused)vid.play().catch(()=>{});$('camMsg').textContent=camErr||(stream?'מכוונים את הברקוד למסגרת':'פותח מצלמה');$('torch').hidden=!torchable||!stream;$('zoom').hidden=!zoomMax||!stream;$('zoom').setAttribute('aria-pressed',zoomed)};
+/* הכוונה לפי מה שנראה בתמונה. scan.js מוצא היכן יש פסים, גם כשאי אפשר עדיין לקרוא אותם */
+const HINT={near:'להתקרב קצת לברקוד',far:'להתרחק קצת מהברקוד',centre:'למקם את הברקוד במרכז המסגרת',dark:'חשוך כאן, כדאי להדליק פנס',steady:'להחזיק את הטלפון יציב',bad:'הברקוד לא קריא? נגיעה כאן להקלדה ידנית'};
+let hint='',hintNext='',hintAt=0,sawAt=0,lostAt=0,slow=false;
+const hintPaint=()=>{const m=$('camMsg');if(!m)return;m.textContent=camErr||(!stream?'פותח מצלמה':HINT[hint]||(slow?'לא נקרא? אפשר להקליד שם או קוד למטה':'מכוונים את הברקוד למסגרת'));m.className=hint&&stream&&!camErr?'tip':'';m.dataset.a=hint==='bad'?'type':'recam'};
+const guide=(see,ms=Date.now())=>{let h='';if(see&&see.w){lostAt=0;if(!sawAt)sawAt=ms;const wait=ms-sawAt;if(wait>6000)h='bad';else if(wait>900)h=see.edge?'far':Math.abs(see.x)>.22||Math.abs(see.y)>.3?'centre':see.w<.42?'near':see.dark?'dark':'steady'}
+ else{if(!lostAt)lostAt=ms;if(!slow&&ms-lostAt>9000){slow=true;hintPaint()}if(ms-lostAt>1200)sawAt=0;else h=hint;if(see&&see.dark&&!sawAt)h='dark'}
+ if(h===hint){hintNext=h;return}if(h!==hintNext){hintNext=h;hintAt=ms;return}if(ms-hintAt>350||h==='bad'){hint=h;hintPaint()}};
+const guideReset=()=>{slow=false;hint=hintNext='';sawAt=lostAt=0};
+const camPaint=()=>{const c=$('cam');if(!c)return;if(vid.parentNode!==c)c.prepend(vid);if(stream&&vid.paused)vid.play().catch(()=>{});hintPaint();$('torch').hidden=!torchable||!stream;$('zoom').hidden=!zoomMax||!stream;$('zoom').setAttribute('aria-pressed',zoomed)};
 /* שני קוראים במקביל: הסורק של האפליקציה, ובאנדרואיד גם הסורק המובנה של הטלפון. הראשון שמזהה קובע */
 let reader=null,job=null,jobId=0,native=null,nativeBusy=false,first='',firstAt=0,reads=0;
-const zx=async()=>{if(reader)return;reader=new Worker('scan.js');reader.onmessage=e=>{const m=e.data;if(m.id&&job&&m.id===job.id){decodeMs=m.ms;const ok=job.ok;job=null;ok(m.r)}else if(m.err)console.warn('scan',m.err)};reader.onerror=e=>{console.warn('scan',e.message);if(job){const ok=job.ok;job=null;ok(null)}reader=null};
+const zx=async()=>{if(reader)return;reader=new Worker('scan.js');reader.onmessage=e=>{const m=e.data;if(m.id&&job&&m.id===job.id){decodeMs=m.ms;const ok=job.ok;job=null;ok(m)}else if(m.err)console.warn('scan',m.err)};reader.onerror=e=>{console.warn('scan',e.message);if(job){const ok=job.ok;job=null;ok(null)}reader=null};
  if('BarcodeDetector'in window)try{const want=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code','data_matrix'],have=await BarcodeDetector.getSupportedFormats(),f=want.filter(x=>have.includes(x));if(f.length)native=new BarcodeDetector({formats:f})}catch(e){}};
 const decode=(im,w,h)=>new Promise(ok=>{job={id:++jobId,ok};reader.postMessage({id:jobId,data:im.data.buffer,w,h},[im.data.buffer])});
-/** לסוגים האלה יש ספרת ביקורת. אם הקוד גם נמצא ברשימה, קריאה אחת מספיקה. ברקוד מסוג אחר נקרא פעמיים, וברקוד שלא ברשימה שלוש פעמים, כי אולי הוא נקרא לא נכון */
+/** sure: שתי שיטות קריאה הסכימו. ברקוד שלא ברשימה נפתח רק כך. לסוגים האלה יש ספרת ביקורת. אם הקוד גם נמצא ברשימה, קריאה אחת מספיקה. ברקוד מסוג אחר נקרא פעמיים, וברקוד שלא ברשימה שלוש פעמים, כי אולי הוא נקרא לא נכון */
 const SURE=/^(ean|upc|code128|qr|datamatrix)/;
 const got=(r,strip)=>{if(!r){return}empty=0;const code=r.text,f=String(r.format).toLowerCase().replace(/[^a-z0-9]/g,'');if(code===lastCode||!camOn()||locked||!code)return;
- const now=Date.now(),known=byCode(code)!==undefined;reads=first===code&&now-firstAt<1500?reads+1:1;first=code;firstAt=now;if(reads>=(known?SURE.test(f)?1:2:3)){first='';lastCode=code;onScan(code)}};
-const canRead=()=>camOn()&&stream&&vid.readyState>=2&&vid.videoWidth&&!locked;
+ const now=Date.now(),known=byCode(code)!==undefined,sure=r.sure!==false;if(!known&&!sure)return;reads=first===code&&now-firstAt<1500?reads+1:1;first=code;firstAt=now;if(reads>=(known?(SURE.test(f)?1:2)+(sure?0:1):3)){first='';lastCode=code;onScan(code)}};
+const canRead=()=>!party&&camOn()&&stream&&vid.readyState>=2&&vid.videoWidth&&!locked;
 const tick=async()=>{let next=20;try{if(canRead()){await zx();
   const W=vid.videoWidth,H=vid.videoHeight,bw=vid.clientWidth||W,bh=vid.clientHeight||H,k=Math.max(bw/W,bh/H),sw=Math.min(W,bw/k*.94),sh=Math.min(H,bh/k*.62,sw*.62),s=Math.min(1,1000/sw);
   cv.width=Math.round(sw*s);cv.height=Math.round(sh*s);cx.drawImage(vid,(W-sw)/2,(H-sh)/2,sw,sh,0,0,cv.width,cv.height);
-  const r=await decode(cx.getImageData(0,0,cv.width,cv.height),cv.width,cv.height);if(r)got(r);else if(++empty>5)lastCode=''}
+  const r=await decode(cx.getImageData(0,0,cv.width,cv.height),cv.width,cv.height);if(r&&r.r){guideReset();got(r.r)}else{if(++empty>5)lastCode='';if(r&&canRead())guide(r.see)}}
  else next=120}catch(e){console.warn('scan',e);next=800}setTimeout(tick,next)};
 const nativeTick=async()=>{let next=40;try{if(native&&canRead()){const l=await native.detect(vid),W=vid.videoWidth,H=vid.videoHeight,bw=vid.clientWidth||W,bh=vid.clientHeight||H,k=Math.max(bw/W,bh/H);
   /* רק ברקוד שמרכזו בתוך המסגרת, כדי לא לקרוא תווית של הצמח השכן */
   const c=l.filter(b=>{const x=b.boundingBox.x+b.boundingBox.width/2-W/2,y=b.boundingBox.y+b.boundingBox.height/2-H/2;return Math.abs(x)<bw/k*.46&&Math.abs(y)<bh/k*.31})[0];if(c)got({text:c.rawValue,format:c.format})}else next=200}catch(e){next=1000}setTimeout(nativeTick,next)};
-const onScan=raw=>{const id=byCode(raw);locked=true;$('cam')?.classList.add('hit');beep(1200,.06);
+const onScan=raw=>{guideReset();const id=byCode(raw);locked=true;$('cam')?.classList.add('hit');beep(1200,.06);
  setTimeout(()=>{locked=false;fromQ='';if(id!==undefined&&BY.has(real(id))){open(real(id))}else{typing=false;strange={name:'',code:raw,...looks('',3)};cur=null;val='';skipped=null;scr='unknown';draw()}},60)};
 
 /* ---------- מסך העובד ---------- */
-let scr='wait',cur=null,val='',kind='add',typing=false,strange=null,locked=false,skipped=null,wasSeen=false,linkCode='',busy=false,bloom=false,ct;
-const STEP=10,GOAL=50,PRAISE=['כל הכבוד!','איזה יופי!','עבודה מצוינת!','ממש התקדמת!'];
-const today=()=>{const m=new Date().setHours(0,0,0,0),s=new Set();for(const e of ALL)if(e.who===WHO&&e.t>=m&&!e.off&&(e.kind==='add'||e.kind==='redo'))s.add(e.item);return s.size};
-const topBar=()=>{if(scr==='code'){$('top').innerHTML='';return}const n=pend(),bad=net.ok===false;$('top').innerHTML=WHO&&scr!=='login'&&scr!=='wait'?`<button id="me" aria-label="החלפת עובד">${esc(WHO)}</button><img id="mark" src="mark.png" alt="" width="187" height="86"><button id="sync" aria-label="מצב הגיבוי" class="${n||bad?'wait':''}"><i></i>${bad?(n?`${nf(n)} שמורות בטלפון`:net.err==='אין קליטה'?'אין קליטה, אפשר לספור':'יש בעיה בחיבור'):n?`${nf(n)} נשלחות`:'הכול נשלח'}</button>`:'';if(scr==='mine')mine()};
-const cheer=n=>{$('cheer').innerHTML=`<span aria-hidden="true">${[0,2,3].map(i=>potted(i)).join('')}</span><b>${esc(WHO)}, ספרת היום כבר ${nf(n)} פריטים</b><strong>${PRAISE[(n/GOAL-1)%4]}</strong>`;$('cheer').classList.add('on');clearTimeout(ct);ct=setTimeout(()=>$('cheer').classList.remove('on'),3500);setTimeout(()=>beep(1320,.16),130)};
-const growBox=()=>{const n=today(),f=Math.floor(n/STEP),g=GOAL-n%GOAL;return`<button id="grow">${bloom?potted(f-1,'pop'):sprout(n%STEP)}<span><b>${n?`ספרת היום ${n===1?'פריט אחד':nf(n)+' פריטים'}`:'מתחילים לספור'}</b><em><i style="width:${(GOAL-g)/GOAL*100}%"></i></em><small>${g===1?'עוד פריט אחד':`עוד ${g}`} עד ${nf(n+g)}</small></span></button>`};
-const garden=()=>{const n=today(),f=Math.floor(n/STEP),c=[...Array.from({length:f},(_,i)=>potted(i)),sprout(n%STEP)],sh=[];while(c.length)sh.push(c.splice(0,5));
- $('app').className='';$('app').innerHTML=`<div class="pad"><div class="head"><h2>הגינה שלך היום</h2><button class="alt" data-a="cam" style="flex:none">חזרה</button></div><div style="padding-top:8px">${sh.map(x=>`<div class="shelf">${x.join('')}</div>`).join('')}</div><div class="say">${n?`ספרת היום ${nf(n)} פריטים. `:''}כל ${STEP} פריטים פורח צמח, ובכל בוקר מתחילה גינה חדשה.</div><p class="soft" style="text-align:center">תודה על העבודה, ${esc(WHO)}. הגינה מוצגת רק כאן, אצלך.</p></div>`};
+let scr='wait',cur=null,val='',kind='add',typing=false,strange=null,locked=false,skipped=null,wasSeen=false,linkCode='',busy=false,ct;
+const GOAL=50;
+/** כמה פריטים שונים נספרו מתחילת הספירה, של עובד אחד או של כולם */
+const done=(who,from=0)=>{const s=new Set();for(const e of ALL)if(!e.off&&(e.kind==='add'||e.kind==='redo')&&e.t>=from&&(!who||e.who===who))s.add(e.item);return s.size},items=n=>n===1?'פריט אחד':nf(n)+' פריטים';
+const topBar=()=>{if(scr==='code'){$('top').innerHTML='';return}const n=pend(),bad=net.ok===false;$('top').innerHTML=WHO&&scr!=='login'&&scr!=='wait'?`<span id="who"><button id="home" aria-label="למסך הבית"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 11.500 12 4l8.500 7.500M6 10v9.500h4.500V14h3v5.500H18V10" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>${esc(WHO)}</b></span><img id="mark" src="mark.png" alt="" width="187" height="86"><button id="sync" aria-label="מצב הגיבוי" class="${n||bad?'wait':''}"><i></i>${bad?(n?`${nf(n)} שמורות בטלפון`:net.err==='אין קליטה'?'אין קליטה, אפשר לספור':'יש בעיה בחיבור'):n?`${nf(n)} נשלחות`:'הכול נשלח'}</button>`:'';if(scr==='mine')mine()};
+/** מסך קופץ כל 50 פריטים. נעלם לבד אחרי 4 שניות, ונגיעה סוגרת אותו מיד */
+let party=false;
+const cheer=n=>{party=true;$('cheer').innerHTML=`<strong>כל הכבוד, ${esc(WHO)}!</strong><span>ספרת כבר</span><b>${nf(n)}</b><span>פריטים</span>`;$('cheer').classList.add('on');clearTimeout(ct);ct=setTimeout(calm,4000);setTimeout(()=>beep(1320,.16),130)};
+const calm=()=>{party=false;clearTimeout(ct);$('cheer').classList.remove('on')};
+const myCount=()=>{const n=done(WHO);return`<div id="count"><b>${esc(WHO)}</b><span>${n?`ספרת עד כה ${items(n)}`:'מתחילים לספור'}</span></div>`};
+const together=()=>{const n=done(),d=done('',new Date().setHours(0,0,0,0));return n?`<div id="team"><b>${nf(n)}</b><span>${n===1?'פריט נספר':'פריטים ספרנו יחד'}${d&&d<n?`,<br>${nf(d)} מהם היום`:''}</span></div>`:''};
 const mine=()=>{const n=pend(),l=ALL.filter(e=>e.dev===DEV&&e.kind!=='zero').sort((a,b)=>b.t-a.t).slice(0,40),rej=[...EV.values()].filter(v=>v.rej&&v.dev===DEV).length,p=document.querySelector('#app .pad'),y=p?p.scrollTop:0;
  $('app').className='';$('app').innerHTML=`<div class="pad"><div class="head"><h2>${n?`${nf(n)} רישומים שמורים בטלפון`:'כל הספירות שלך נשלחו'}</h2><button class="alt" data-a="cam" style="flex:none">חזרה</button></div><div class="say">${n?'הן נשמרות גם אם סוגרים את האפליקציה, ונשלחות לבד כשיש קליטה. לא למחוק את האפליקציה עד שהכול נשלח.':'כל ספירה נשמרת בטלפון ונשלחת מיד כשיש קליטה.'}${net.ok===false&&net.err?`<br>${esc(net.err)}`:''}${net.at?`<br><small>חיבור אחרון: ${ago(net.at)}</small>`:''}${rej?`<br>${rej} רישומים לא התקבלו במערכת. צריך לעדכן את המנהל.`:''}</div>${n?'<button class="alt" data-a="push">לנסות לשלוח עכשיו</button>':''}<div>${l.map(e=>`<div class="log ${e.off?'off':''}"><span>${esc(BY.get(e.item)?.name||e.item)}<br><small class="soft">${ago(e.t)}, ${e.sent&&(!e.off||e.offSent)?'נשלח':'שמור בטלפון'}</small></span><b>${nf(e.qty)}</b></div>`).join('')}</div><p class="soft" style="font-size:13px">גרסה ${APP_VER}</p></div>`;document.querySelector('#app .pad').scrollTop=y};
 const lastBox=()=>{if(skipped!==null)return`<div id="last"><span>לא נוסף: <b>${esc(it(skipped).name)}</b></span><button data-a="unskip">טעיתי, חזרה</button></div>`;const v=lastId&&EV.get(lastId);return v&&v.who===WHO?`<div id="last"><span>נשמר: <b>${esc(it(real(v.item))?.name||'')}</b>, ${nf(v.qty)}</span><button data-a="undo">ביטול</button></div>`:''};
 const linkBox=()=>linkCode?`<div class="say">הברקוד <bdi>${esc(linkCode)}</bdi> יחובר לפריט שתבחרו <button data-a="unlink" style="color:var(--pink);font-weight:700">ביטול</button></div>`:'';
 const resHTML=()=>{const s=$('q').value.trim();return listHTML(s,'data-pick')+(s?`<button class="row" data-a="addnew"><span><strong>לא ברשימה? הוספת "${esc(s)}"</strong></span></button>`:'')};
-const below=()=>{const r=Object.keys(REDO).filter(k=>BY.has(k));return`${r.length&&!linkCode?`<button id="redo" data-pick="${esc(r[0])}">לספור שוב: ${esc(it(r[0]).name)}${r.length>1?` ועוד ${r.length-1}`:''}</button>`:''}${lastBox()}${growBox()}`};
+const below=()=>{const r=Object.keys(REDO).filter(k=>BY.has(k));return`${r.length&&!linkCode?`<button id="redo" data-pick="${esc(r[0])}">לספור שוב: ${esc(it(r[0]).name)}${r.length>1?` ועוד ${r.length-1}`:''}</button>`:''}${lastBox()}${myCount()}`};
 const refreshCam=()=>{const b=$('below');if(b)b.innerHTML=below()};
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let install=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();install=e;if(scr==='login'||scr==='code')draw()});
-const tip=()=>standalone?'':ios?'<div class="say" style="font-size:15px">לפני שמתחילים באייפון: כפתור השיתוף, ואז "הוספה למסך הבית". אחר כך פותחים תמיד מהאייקון.</div>':install?'<button class="alt" data-a="install">התקנה כאייקון במסך הבית</button>':'';
-const draw=()=>{const A=$('app');topBar();if(scr==='mine'||scr==='garden')return;
+const tip=()=>!standalone&&install?'<button class="alt" data-a="install">התקנה כאייקון במסך הבית</button>':'';
+const draw=()=>{const A=$('app');topBar();if(scr==='mine')return;
  if(scr==='wait'){A.className='';A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p><p style="text-align:center">${net.ok===false?esc(net.err==='אין קליטה'?'צריך קליטה בפתיחה הראשונה, כדי להוריד את רשימת הפריטים.':net.err):'מוריד את רשימת הפריטים'}</p>${net.ok===false?'<button class="main" data-a="retry">לנסות שוב</button>':''}</div>`;return}
  if(scr==='code'){const n=pend();A.className='';A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p><h2 style="font-size:21px;text-align:center">להתחברות נא הזן קוד זיהוי</h2>${n?`<div class="say">${nf(n)} ספירות שמורות בטלפון ויישלחו אחרי הכניסה.</div>`:''}<form id="cf" style="display:grid;gap:12px"><input id="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" aria-label="קוד זיהוי" style="text-align:center;font-size:26px;direction:ltr"><p id="cm" class="soft" style="text-align:center"></p><button class="main" id="cok">כניסה</button></form>${tip()}</div>`;return}
- if(scr==='login'){A.className='';const W=[...new Set([...WORKERS,...(WHO&&!WORKERS.includes(WHO)?[WHO]:[])])];A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p><h2 style="font-size:24px;text-align:center">מי סופר?</h2>${tip()}<div class="names">${W.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div><form id="other" style="display:flex;gap:8px"><input id="own" autocomplete="off" maxlength="30" placeholder="שם אחר" aria-label="שם אחר"><button class="alt" style="flex:none">כניסה</button></form><button class="alt" data-a="boss">כניסת מנהל</button></div>`;return}
+ if(scr==='login'){A.className='';const W=[...new Set([...WORKERS,...(WHO&&!WORKERS.includes(WHO)?[WHO]:[])])];A.innerHTML=`<div class="pad fit"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"><p id="hi">מעקב מלאי</p>${together()}<h2 style="font-size:24px;text-align:center">מי סופר?</h2>${tip()}<div class="names">${W.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div><form id="other" style="display:flex;gap:8px"><input id="own" autocomplete="off" maxlength="30" placeholder="שם אחר" aria-label="שם אחר"><button class="alt" style="flex:none">כניסה</button></form><button class="alt" data-a="boss">כניסת מנהל</button></div>`;return}
  if(scr==='cam'){A.className=typing?'typing':'';
   A.innerHTML=`<div id="cam" data-a="recam"><i id="frame"></i><b id="camMsg"></b><button id="torch" data-a="torch" hidden>פנס</button><button id="zoom" data-a="zoom" hidden>הגדלה</button></div><div id="find"><button class="alt" id="back" data-a="cam">חזרה למצלמה</button>${linkBox()}<input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="או מקלידים שם, גודל או קוד" aria-label="חיפוש לפי שם"><div id="below">${below()}</div><div id="res"></div></div>`;
-  camPaint();if(typing){$('q').value=fromQ;$('res').innerHTML=resHTML();$('q').focus()}else camWake();return}
- clearTimeout(idle);idle=setTimeout(()=>{if(!camOn())camStop()},45000);
+  camPaint();guideReset();if(typing){$('q').value=fromQ;$('res').innerHTML=resHTML();$('q').focus()}else camWake();return}
+ clearTimeout(idle);idle=setTimeout(()=>{if(!camOn())camStop()},180000);
  A.className='';const x=cur!==null?it(cur):strange;
  const head=`<div class="head">${pic(x)}<h2>${esc(x.name||'פריט חדש')}${cur!==null?`<small class="soft" style="display:block;font-size:14px;font-weight:400">${tag(x)}</small>`:''}</h2><button class="alt" data-a="back" style="flex:none">חזרה</button></div>`;
  if(scr==='unknown'){A.innerHTML=`<div class="pad"><div class="head"><h2>הברקוד לא מוכר</h2><button class="alt" data-a="back" style="flex:none">חזרה</button></div><div class="say" style="text-align:center"><bdi style="font-size:24px;font-weight:700;overflow-wrap:anywhere">${esc(strange.code)}</bdi></div><button class="main" style="min-height:84px" data-a="tolink">חיפוש ברשימה לפי שם</button><p class="soft" style="text-align:center">הברקוד יחובר לפריט שתבחרו, ובפעם הבאה הסריקה תזהה אותו.</p><button class="alt" style="min-height:72px;font-size:20px" data-a="tonew">זה פריט חדש שלא ברשימה</button></div>`;return}
@@ -220,20 +230,19 @@ const num=()=>{const n=$('num');n.className=val?'':'no';n.innerHTML=!val?'כמה
 const key=k=>{if(k==='d')val=val.slice(0,-1);else if(k==='×'){if(val&&!val.includes('×'))val+='×'}else{const p=val.split('×').pop();if(p.length<(val.includes('×')?3:5))val=(p==='0'?val.slice(0,-1):val)+k}num()};
 let fromQ=''; // החיפוש שממנו נבחר הפריט, כדי ש"חזרה" תחזיר לתוצאות
 const home=(q='')=>{typing=!!q;fromQ=q;scr='cam';cur=null;strange=null;val='';draw()};
-const open=id=>{fromQ=typing&&$('q')?$('q').value.trim():fromQ;bloom=false;skipped=null;cur=id;val='';kind=REDO[id]?'redo':'add';wasSeen=kind==='add'&&counted(id);scr=wasSeen?'seen':'qty';draw()};
+const open=id=>{fromQ=typing&&$('q')?$('q').value.trim():fromQ;skipped=null;cur=id;val='';kind=REDO[id]?'redo':'add';wasSeen=kind==='add'&&counted(id);scr=wasSeen?'seen':'qty';draw()};
 const commit=async()=>{if(!okVal()||busy)return;busy=true;sizeF='';const evs=[];let id=cur;
  try{
   if(strange){id='N'+uid();evs.push({type:'new',item:id,name:strange.name.trim(),code:strange.code||undefined,photo:strange.photo})}
   else if(linkCode)evs.push({type:'link',item:id,code:linkCode,name:it(id).name});
-  const n0=today(),v={type:kind,item:id,name:strange?strange.name.trim():it(id).name,qty:calc(),knew:cur!==null?rows(cur).filter(e=>e.kind!=='zero').length:0};evs.push(v);
-  const done=await emit(evs);lastId=done[done.length-1].id;linkCode='';const n1=today();bloom=n1>n0&&n1%STEP===0;beep();home();toast(`נשמר: ${nf(v.qty)}`);if(n1>n0&&n1%GOAL===0)cheer(n1)
+  const n0=done(WHO),v={type:kind,item:id,name:strange?strange.name.trim():it(id).name,qty:calc(),knew:cur!==null?rows(cur).filter(e=>e.kind!=='zero').length:0};evs.push(v);
+  const saved=await emit(evs);lastId=saved[saved.length-1].id;linkCode='';const n1=done(WHO);beep();home();toast(`נשמר: ${nf(v.qty)}`);if(n1>n0&&n1%GOAL===0)cheer(n1)
  }catch(e){failBox(e)}busy=false};
-const undo=async()=>{const v=EV.get(lastId);if(!v||busy)return;busy=true;try{await emit([{type:'void',ref:v.id,item:v.item}]);lastId=null;bloom=false;draw();toast('הרישום האחרון בוטל')}catch(e){failBox(e)}busy=false};
+const undo=async()=>{const v=EV.get(lastId);if(!v||busy)return;busy=true;try{await emit([{type:'void',ref:v.id,item:v.item}]);lastId=null;draw();toast('הרישום האחרון בוטל')}catch(e){failBox(e)}busy=false};
 const setWho=async w=>{WHO=w;lastId=null;skipped=null;linkCode='';await setKV('who',w);typing=false;home();soon(100)};
-$('phone').addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a]');if(!b)return;$('cheer').classList.remove('on');if(b.id==='cheer')return;const d=b.dataset;
- if(b.id==='grow'){bloom=false;scr='garden';garden();return}
+$('phone').addEventListener('click',ev=>{const b=ev.target.closest('button,[data-a]');if(!b)return;if(party){calm();return}const d=b.dataset;
  if(b.id==='sync'){typing=false;cur=strange=null;val='';skipped=null;linkCode='';scr='mine';mine();return}
- if(b.id==='me'){scr='login';typing=false;linkCode='';camStop();draw();return}
+ if(b.id==='home'){scr='login';typing=false;linkCode='';camRest();draw();return}
  if(d.w){beep(660,.03);setWho(d.w);return}
  if(d.k){key(d.k);return}
  if(d.z){sizeF=sizeF===d.z?'':d.z;$('res').innerHTML=resHTML();return}
@@ -241,6 +250,7 @@ $('phone').addEventListener('click',ev=>{const b=ev.target.closest('button,[data
  switch(d.a){
  case'recam':if(camErr||!stream){camErr='';camWake()}break;
  case'torch':torch=!torch;stream?.getVideoTracks()[0].applyConstraints({advanced:[{torch}]}).catch(()=>{});b.setAttribute('aria-pressed',torch);break;
+ case'type':guideReset();typing=true;fromQ='';draw();break;
  case'zoom':zoomed=!zoomed;setZoom();camPaint();break;
  case'cam':typing=false;linkCode='';home();break;case'same':skipped=cur;home();toast('לא נוסף כלום');break;case'unskip':fromQ='';open(skipped);break;
  case'back':if(scr==='new'&&strange.code&&!strange.typed)scr='unknown';else if(scr==='qty'&&strange)scr='new';else if(scr==='qty'&&wasSeen)scr='seen';else{home(fromQ);break}draw();break;
