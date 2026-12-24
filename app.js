@@ -50,7 +50,7 @@ const okVal=()=>/\d$/.test(val);
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 
-const APP_VER='9f1214a7',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='619a68d2',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -206,18 +206,24 @@ const myRows=()=>ALL.filter(e=>!e.off&&e.who===WHO&&(e.kind==='add'||e.kind==='r
 const dayName=t=>{const d=new Date(t),n=new Date();d.setHours(0,0,0,0);n.setHours(0,0,0,0);const k=Math.round((n-d)/864e5);return k<1?'היום':k===1?'אתמול':d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})};
 const hour=t=>new Date(t).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
 const myList=()=>{const l=myRows();let day='';if(!l.length)return`<p class="none">עוד לא ספרת.${scr==='list'?'<br>לוחצים על הכפתור למטה ומתחילים.':''}</p>`;
- return l.slice(0,listMax).map(e=>{const d=dayName(e.t),x=it(e.item),h=d===day?'':`<h3>${day=d}</h3>`;return`${h}<div class="mine"><span><strong>${esc(x?x.name:e.item)}</strong><small>${hour(e.t)}${e.sent?'':' · עוד לא נשלח'}${e.dev===DEV?'':' · נספר בטלפון אחר'}</small></span><b>${nf(e.qty)}</b>${e.dev===DEV?`<button class="alt" data-ed="${esc(e.id)}">עריכה</button><button class="alt del" data-rm="${esc(e.id)}">מחיקה</button>`:''}</div>`}).join('')+(l.length>listMax?`<button class="alt" data-a="older" style="width:100%;margin-top:10px">להציג עוד</button>`:'')};
+ return l.slice(0,listMax).map(e=>{const d=dayName(e.t),x=it(e.item),h=d===day?'':`<h3>${day=d}</h3>`;return`${h}<button class="mine" data-en="${esc(e.id)}">${pic(x||{art:'bush',col:'#4f7fd0'})}<span><strong>${esc(x?x.name:e.item)}</strong><small>${hour(e.t)}${e.sent?'':' · עוד לא נשלח'}</small></span><b>${nf(e.qty)}</b><i aria-hidden="true">‹</i></button>`}).join('')+(l.length>listMax?`<button class="alt" data-a="older" style="width:100%;margin-top:10px">להציג עוד</button>`:'')};
 const listPaint=()=>{const b=$('mylist');if(b)b.innerHTML=myList();const n=$('mycount');if(n){const c=done(WHO);n.textContent=c?`ספרת עד כה ${items(c)}`:'מתחילים לספור'}};
 const sheetOpen=()=>{sheet=true;listMax=60;$('sheet').style.transform='';$('sheet').innerHTML=`<div id="grab"><i></i><h2>הספירות האחרונות שלי</h2><button class="alt" data-a="shut">סגירה</button></div><div id="mylist"></div>`;$('shade').hidden=false;listPaint();camRest()};
 const sheetShut=()=>{if(!sheet)return;sheet=false;$('shade').hidden=true;$('sheet').innerHTML='';if(scr==='cam'){refreshCam();camWake()}};
-const editOpen=id=>{const v=EV.get(id);if(!v)return;const from=sheet?'sheet':'list';sheetShut();editing=id;editFrom=from;cur=real(v.item);strange=null;val='';skipped=null;scr='qty';draw()};
-const editDone=()=>{const f=editFrom;editing=null;editFrom='';cur=null;val='';if(f==='sheet'){home();sheetOpen()}else{scr='list';draw()}};
+/** ספירה אחת, אחרי לחיצה ברשימה. מכאן עורכים או מוחקים */
+let entryId=null,entryFrom='list';
+const mayEdit=v=>v.dev===DEV||/^[3-9]-/.test(IV); // גיליון עם קוד ישן מקבל ביטול רק מהטלפון שבו נספר
+const entryOpen=id=>{if(!EV.has(id))return;entryFrom=sheet?'sheet':'list';entryId=id;cur=strange=null;scr='entry';draw()};
+const entryBack=()=>{const f=entryFrom;entryId=editing=null;cur=null;val='';if(f==='sheet'){home();sheetOpen()}else{scr='list';draw()}};
+const entryHTML=()=>{const v=EV.get(entryId),x=it(real(v.item))||{name:v.name||'',art:'bush',col:'#4f7fd0'};return`<div class="pad"><div class="head">${pic(x)}<h2>${esc(x.name)}<small class="soft" style="display:block;font-size:14px;font-weight:400">${tag(x)}</small></h2><button class="alt" data-a="entryback" style="flex:none">חזרה</button></div><div class="say" style="padding:18px 14px"><p>ספרת</p><p class="big" style="margin:8px 0">${nf(v.qty)}</p><p>${dayName(v.t)} ב־${hour(v.t)}</p></div>${mayEdit(v)?'<button class="main" style="min-height:76px" data-a="ed">עריכת הכמות</button><button class="alt del" style="min-height:64px;font-size:20px;font-weight:700" data-a="rm">מחיקת הספירה</button>':'<div class="say">הספירה הזאת נעשתה במכשיר אחר, למשל בטלפון אחר או בדפדפן אחר. אפשר לתקן אותה שם, או לבקש מהמנהל.</div>'}</div>`};
+const editOpen=id=>{const v=EV.get(id);if(!v)return;editing=id;cur=real(v.item);strange=null;val='';skipped=null;scr='qty';draw()};
+const editDone=entryBack;
 /** תיקון: רישום חדש באותה שעה ובאותם תנאים, ורישום שמבטל את הישן. נכתבים יחד, אז אין מצב שרק אחד מהם נשמר */
 const editSave=async()=>{const v=EV.get(editing),e=v&&ALL.find(e=>e.id===v.id);if(!v||!e||e.off){editDone();toast('הספירה הזאת כבר השתנתה');return}
  const q=calc();if(q!==v.qty){const s=await emit([{type:v.type,item:v.item,name:v.name,qty:q,knew:v.knew,t:v.t,who:v.who,was:v.id},{type:'void',ref:v.id,item:v.item}]);if(lastId===v.id)lastId=s[0].id}
  beep();editDone();toast(q===v.qty?'לא השתנה כלום':`עודכן: ${nf(q)}`)};
 const askDel=id=>{const v=EV.get(id),D=$('dlg');if(!v)return;const x=it(real(v.item));D.innerHTML=`<h2>למחוק את הספירה?</h2><p style="margin:12px 0 18px;font-size:19px"><b>${esc(x?x.name:'')}</b><br>כמות ${nf(v.qty)}, ${dayName(v.t)} ב־${hour(v.t)}</p><div style="display:grid;gap:10px"><button class="main" id="dno">לא, להשאיר</button><button class="alt del" id="dyes" style="min-height:56px;font-size:19px">כן, למחוק</button></div>`;
- $('dno').onclick=()=>D.close();$('dyes').onclick=async()=>{if(busy)return;busy=true;try{const e=ALL.find(e=>e.id===id);if(e&&!e.off)await emit([{type:'void',ref:id,item:v.item}]);if(lastId===id)lastId=null;D.close();listPaint();toast('הספירה נמחקה')}catch(e){D.close();failBox(e)}busy=false};D.showModal()};
+ $('dno').onclick=()=>D.close();$('dyes').onclick=async()=>{if(busy)return;busy=true;try{const e=ALL.find(e=>e.id===id);if(e&&!e.off)await emit([{type:'void',ref:id,item:v.item}]);if(lastId===id)lastId=null;D.close();entryBack();toast('הספירה נמחקה')}catch(e){D.close();failBox(e)}busy=false};D.showModal()};
 /* סגירה בהחלקה כלפי מטה: מהכותרת תמיד, ומהרשימה רק כשהיא בתחילתה */
 {let y0=null,dy=0,at=0,x0=0;const S=()=>$('sheet');
  $('shade').addEventListener('touchstart',e=>{const l=$('mylist');y0=null;dy=0;if(e.touches.length===1&&S().contains(e.target)&&(e.target.closest('#grab')||l&&l.scrollTop<=0)){y0=e.touches[0].clientY;x0=e.touches[0].clientX;at=Date.now()}},{passive:true});
@@ -249,7 +255,7 @@ const draw=()=>{const A=$('app');if(sheet&&scr!=='cam')sheetShut();topBar();if(s
   A.innerHTML=`<div id="cam" data-a="recam"><i id="frame"></i><b id="camMsg"></b><button id="torch" data-a="torch" hidden>פנס</button><button id="zoom" data-a="zoom" hidden>הגדלה</button></div><div id="find"><button class="alt" id="back" data-a="cam">חזרה למצלמה</button>${linkBox()}<label id="ask" for="q"><b>הברקוד לא נקרא / פריט שאינו קיים?</b> הזן שם או קוד למטה</label><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" placeholder="הקלד שם / קוד פריט" aria-label="חיפוש לפי שם"><div id="below">${below()}</div><div id="res"></div></div>`;
   camPaint();guideReset();if(typing){$('q').value=fromQ;$('res').innerHTML=resHTML();$('q').focus()}else camWake();return}
  clearTimeout(idle);idle=setTimeout(()=>{if(!camOn())camStop()},180000);
- A.className='';const x=cur!==null?it(cur):strange;
+ A.className='';if(scr==='entry'){A.innerHTML=entryHTML();return}const x=cur!==null?it(cur):strange;
  const head=`<div class="head">${pic(x)}<h2>${esc(x.name||'פריט חדש')}${cur!==null?`<small class="soft" style="display:block;font-size:14px;font-weight:400">${tag(x)}</small>`:''}</h2><button class="alt" data-a="back" style="flex:none">חזרה</button></div>`;
  if(scr==='unknown'){A.innerHTML=`<div class="pad"><div class="head"><h2>הברקוד לא מוכר</h2><button class="alt" data-a="back" style="flex:none">חזרה</button></div><div class="say" style="text-align:center"><bdi style="font-size:24px;font-weight:700;overflow-wrap:anywhere">${esc(strange.code)}</bdi></div><button class="main" style="min-height:84px" data-a="tolink">חיפוש ברשימה לפי שם</button><p class="soft" style="text-align:center">הברקוד יחובר לפריט שתבחרו, ובפעם הבאה הסריקה תזהה אותו.</p><button class="alt" style="min-height:72px;font-size:20px" data-a="tonew">זה פריט חדש שלא ברשימה</button></div>`;return}
  if(scr==='seen'){const l=rows(cur).filter(e=>e.kind!=='zero'),e=l[l.length-1];
@@ -278,8 +284,7 @@ $('phone').addEventListener('click',ev=>{if(ev.target.id==='shade'){sheetShut();
  if(b.id==='home'){editing=null;scr='login';typing=false;linkCode='';camRest();draw();return}
  if(d.w){beep(660,.03);setWho(d.w);return}
  if(d.k){key(d.k);return}
- if(d.ed){editOpen(d.ed);return}
- if(d.rm){askDel(d.rm);return}
+ if(d.en){entryOpen(d.en);return}
  if(d.z){sizeF=sizeF===d.z?'':d.z;$('res').innerHTML=resHTML();return}
  if(d.pick){open(d.pick);return}
  switch(d.a){
@@ -288,12 +293,12 @@ $('phone').addEventListener('click',ev=>{if(ev.target.id==='shade'){sheetShut();
  case'type':guideReset();typing=true;fromQ='';draw();break;
  case'zoom':zoomed=!zoomed;setZoom();camPaint();break;
  case'cam':typing=false;linkCode='';home();break;case'same':skipped=cur;home();toast('לא נוסף כלום');break;case'unskip':fromQ='';open(skipped);break;
- case'back':if(editing){editDone();break}if(scr==='new'&&strange.code&&!strange.typed)scr='unknown';else if(scr==='qty'&&strange)scr='new';else if(scr==='qty'&&wasSeen)scr='seen';else{home(fromQ);break}draw();break;
+ case'back':if(editing){editing=null;cur=null;val='';scr='entry';draw();break}if(scr==='new'&&strange.code&&!strange.typed)scr='unknown';else if(scr==='qty'&&strange)scr='new';else if(scr==='qty'&&wasSeen)scr='seen';else{home(fromQ);break}draw();break;
  case'more':scr='qty';draw();break;case'save':commit();break;case'newqty':scr='qty';kind='add';wasSeen=false;draw();break;
  case'tolink':linkCode=strange.code;strange=null;fromQ='';typing=true;scr='cam';draw();break;case'unlink':linkCode='';typing=false;home();break;
  case'tonew':scr='new';draw();break;
  case'addnew':{const name=fromQ=$('q').value.trim();skipped=null;val='';strange={name:/^\d+$/.test(name)?'':name,code:linkCode||(/^\d{6,}$/.test(name)?name:''),typed:true,...looks(name,3)};linkCode='';cur=null;scr='new';draw();break}
- case'start':fromQ='';home();break;case'recent':sheetOpen();break;case'shut':sheetShut();break;case'older':listMax+=100;listPaint();break;case'mineback':if(syncFrom==='list'){scr='list';draw()}else home();break;case'push':soon(0);toast('מנסה לשלוח');break;
+ case'entryback':entryBack();break;case'ed':editOpen(entryId);break;case'rm':askDel(entryId);break;case'start':fromQ='';home();break;case'recent':sheetOpen();break;case'shut':sheetShut();break;case'older':listMax+=100;listPaint();break;case'mineback':if(syncFrom==='list'){scr='list';draw()}else home();break;case'push':soon(0);toast('מנסה לשלוח');break;
  case'retry':net={ok:null,err:'',at:0};draw();sync();break;
  case'install':install.prompt();install=null;break;
  case'boss':PIN?view('m'):askPin();break}});
