@@ -49,7 +49,7 @@ const okVal=()=>val!==''&&!val.endsWith('×');
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 
-const APP_VER='fcf9290b',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='9da5fd65',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -368,8 +368,7 @@ const detail=id=>{const x=it(id),r=rows(id,1),n=sum(r),l=(IDX.get(id)||[]).filte
  $('dr').onclick=()=>asBoss([{type:'req',item:id,name:x.name}]).then(()=>{if(D.open&&$('fv'))detail(id)})};
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 $('boss').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,id=d.id,x=id&&it(id);
- if(b.id==='exit'){view('w');return}
- if(b.id==='lock'){lock();toast('מסך המנהל ננעל במכשיר הזה');return}
+ if(b.id==='exit'){document.body.dataset.view='w';scr='login';draw();scrollTo(0,0);return}
  if(b.id==='xl'){exportDlg();return}
  if(d.by){BYM=d.by;F.g=0;boss();return}
  if(d.p){F[d.p]+=+d.d;boss();return}
