@@ -22,17 +22,23 @@
   <div id="sum"></div>
   <div class="sec"><h2 id="bkh"></h2><p>כל ספירה נשמרת קודם בטלפון, אחר כך בגיליון, וממנו יוצאים עותק לילי ועותק במייל.</p><div id="bk"></div></div>
   <div class="sec" id="todoS"><h2 id="todoh"></h2><div id="todo"></div><div class="pager" id="tp"></div></div>
-  <div class="sec"><h2 id="zh"></h2><p id="zp"></p><div class="acts"><button class="alt yes" data-m="z1">מה נמצא</button><button class="alt" data-m="z0">מה עוד לא נמצא</button></div></div>
-  <div class="sec"><h2>התקדמות לפי ספק</h2><p>לחיצה על ספק מציגה מה עוד לא נספר ממנו.</p><div id="grp"></div><div class="pager" id="sp"></div></div>
-  <div class="sec"><h2>הפרשים מול הטבלה</h2><p>מהגדול לקטן, רק פריטים שנספרו. לחיצה על פריט מראה מי ספר ומתי.</p>
+  <div class="sec"><h2 id="cnth"></h2><p>הסכום של כל המקומות. לחיצה על פריט מראה מי ספר, מתי וכמה.</p>
+   <input id="cq" type="search" placeholder="חיפוש שם או קוד" aria-label="חיפוש במה שנספר"><div class="seg" id="cs"><button data-cs="t">אחרונים</button><button data-cs="n">כמות</button><button data-cs="a">שם</button></div>
+   <div id="cnt"></div><div class="pager" id="cp"></div></div>
+  <div id="two"><div class="sec"><h2>מי ספר</h2><p>מספר הפריטים שכל עובד ספר</p><div id="whos"></div></div>
+  <div class="sec"><h2>קצב הספירה</h2><p id="pace"></p><div id="hours"></div></div></div>
+  <div class="sec"><button class="main" id="xl">ייצוא לאקסל</button></div>
+  <details id="adv"><summary><span><b>אפשרויות מתקדמות</b>השוואה למלאי הישן: מה עוד לא נספר, הפרשים והתקדמות לפי ספק</span></summary>
+  <div class="sec" id="asum"></div>
+  <div class="sec"><h2 id="lefth"></h2><p>מהכמות הגדולה בטבלה לקטנה.</p><div class="filt two"><input id="lq" type="search" placeholder="חיפוש שם או קוד" aria-label="חיפוש ברשימת מה שנותר"><select id="lg" aria-label="ספק"></select><select id="lz" aria-label="מלאי בטבלה"><option value="">עם מלאי בטבלה</option><option value="0">עם 0 בטבלה</option></select></div><div id="left"></div><div class="pager" id="lp"></div><div id="zero"></div></div>
+  <div class="sec"><h2>הפרשים מול המלאי הישן</h2><p>מהגדול לקטן, רק פריטים שנספרו. לחיצה על פריט מראה מי ספר ומתי.</p>
    <div class="filt"><input id="gq" type="search" placeholder="חיפוש שם או קוד" aria-label="חיפוש בהפרשים"><select id="gg" aria-label="ספק"></select><select id="gt" aria-label="גודל הפער"><option value="0">כל פער</option><option value="10" selected>מעל 10%</option><option value="25">מעל 25%</option></select><select id="gk" aria-label="סוג הפער"><option value="">חסר ועודף</option><option value="m">רק חסר</option><option value="o">רק עודף</option><option value="f">0 בטבלה ונמצאו</option><option value="n">מינוס בטבלה</option><option value="z">לא נמצאו</option><option value="t">חשד לטעות הקלדה</option></select></div>
    <div class="seg" id="by"><button data-by="u">יחידות</button><button data-by="p">אחוזים</button><button data-by="s">שקלים</button></div>
    <div class="key soft"><span><i style="background:var(--over)"></i>יותר מהטבלה</span><span><i style="background:var(--miss)"></i>חסר</span></div>
-   <div id="gaps"></div><div class="pager" id="gp"></div></div>
-  <div id="two"><div class="sec"><h2>מי ספר</h2><p>מספר הפריטים שכל עובד ספר</p><div id="whos"></div></div>
-  <div class="sec"><h2>קצב הספירה</h2><p id="pace"></p><div id="hours"></div></div></div>
-  <div class="sec"><h2 id="lefth"></h2><p>מהכמות הגדולה בטבלה לקטנה.</p><div class="filt two"><input id="lq" type="search" placeholder="חיפוש שם או קוד" aria-label="חיפוש ברשימת מה שנותר"><select id="lg" aria-label="ספק"></select><select id="lz" aria-label="מלאי בטבלה"><option value="">עם מלאי בטבלה</option><option value="0">עם 0 בטבלה</option></select></div><div id="left"></div><div class="pager" id="lp"></div><div id="zero"></div></div>
-  <div class="sec"><button class="main" id="xl">ייצוא לאקסל</button></div>
+   <div id="gaps"></div><div class="pager" id="gp"></div><button class="alt more" id="xg">הורדת קובץ הפרשים</button></div>
+  <div class="sec"><h2>התקדמות לפי ספק</h2><p>לחיצה על ספק מציגה מה עוד לא נספר ממנו.</p><div id="grp"></div><div class="pager" id="sp"></div></div>
+  <div class="sec"><h2 id="zh"></h2><p id="zp"></p><div class="acts"><button class="alt yes" data-m="z1">מה נמצא</button><button class="alt" data-m="z0">מה עוד לא נמצא</button></div></div>
+  </details>
  </main>
 </div>
 <dialog id="dlg"></dialog>

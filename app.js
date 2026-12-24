@@ -50,7 +50,7 @@ const okVal=()=>/\d$/.test(val);
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 
-const APP_VER='28557ba2',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='11ef110d',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -349,12 +349,13 @@ const codeCell=c=>/^[1-9]\d{0,14}$/.test(c)?+c:c,stamp=()=>new Date().toLocaleDa
 /** אותן עמודות ואותו סדר כמו בקובץ המקורי. פריט שלא נספר נשאר ריק, או 0 אם כבר היה 0 */
 const finalRows=()=>[HEAD&&HEAD.length?HEAD.slice(0,6):['קוד פריט','תאור פריט','מחלקה','מחיר מכירה','שם ספק ראשי','מלאי'],...ITEMS.filter(x=>!x.extra||agg(x.id).c).map(x=>{const a=agg(x.id);return[codeCell(x.code),x.raw,x.dept||'',x.extra?'':x.price,x.sup,a.c?a.n:x.exp===0&&!x.extra?0:'']})];
 const gapRows=()=>[['קוד','תיאור','בטבלה','נספר','הפרש','שווי ההפרש','מי ספר','ספירה אחרונה','הערה'],...ITEMS.map(x=>{const r=rows(x.id,1);if(!r.length)return x.exp?[codeCell(x.code),x.name,x.exp,'','','','','','לא נספר']:null;const n=sum(r);return[codeCell(x.code),x.name,x.exp,n,n-x.exp,Math.round((n-x.exp)*x.price*100)/100,[...new Set(r.map(e=>e.who))].join(', '),new Date(r[r.length-1].t).toLocaleString('he-IL'),x.extra?'לא היה בטבלה':r[r.length-1].kind==='zero'?'סומן כלא נמצא':x.bad?'כמות לא סבירה בטבלה':'']}).filter(Boolean)];
+const gapFile=()=>deliver(book('הפרשים',gapRows(),[14,44,10,10,10,14,20,20,22]),`הפרשים ${stamp()}.xlsx`);
 const exportDlg=()=>{const left=ITEMS.filter(x=>!x.extra&&x.exp&&!agg(x.id).c).length,pen=ITEMS.filter(x=>x.pending&&agg(x.id).c).length,un=pend(),D=$('dlg');
- D.innerHTML=`<div class="head"><h2>ייצוא לאקסל</h2><button class="x" id="dx" aria-label="סגירה">×</button></div><div class="say" style="margin:14px 0">${left?`<b>${nf(left)} פריטים עוד לא נספרו.</b> בקובץ המלאי שלהם יהיה ריק. לקובץ סופי, מסמנים קודם את מה שלא נמצא.`:'כל הפריטים שיש להם מלאי בטבלה נספרו או סומנו.'}${pen?`<br>${nf(pen)} פריטים חדשים מחכים לאישור, והם נכללים בקובץ.`:''}${un?`<br>${nf(un)} רישומים בטלפון הזה עוד לא נשלחו.`:''}</div><button class="main" id="x1">קובץ מלאי, בפורמט המקורי</button><button class="alt more" id="x2">קובץ הפרשים</button>`;
- $('dx').onclick=()=>D.close();$('x1').onclick=()=>deliver(book('מלאי',finalRows(),[14,44,12,12,30,12]),`מלאי גליל צמחים ${stamp()}.xlsx`);$('x2').onclick=()=>deliver(book('הפרשים',gapRows(),[14,44,10,10,10,14,20,20,22]),`הפרשים ${stamp()}.xlsx`);if(!D.open)D.showModal()};
+ D.innerHTML=`<div class="head"><h2>ייצוא לאקסל</h2><button class="x" id="dx" aria-label="סגירה">×</button></div><div class="say" style="margin:14px 0">כל פריט שנספר מופיע בשורה אחת, עם הסכום מכל המקומות.${left?` פריט שעוד לא נספר יופיע ריק, או 0 אם כבר היה 0.`:''}${pen?`<br>${nf(pen)} פריטים חדשים מחכים לאישור, והם נכללים בקובץ.`:''}${un?`<br>${nf(un)} רישומים בטלפון הזה עוד לא נשלחו.`:''}</div><button class="main" id="x1">קובץ מלאי, בפורמט המקורי</button>`;
+ $('dx').onclick=()=>D.close();$('x1').onclick=()=>deliver(book('מלאי',finalRows(),[14,44,12,12,30,12]),`מלאי גליל צמחים ${stamp()}.xlsx`);if(!D.open)D.showModal()};
 /* ---------- מסך המנהל ---------- */
-let ask=false,LEFT=[],BYM='u',mailMsg='',zeroG=null;
-const F={g:0,l:0,t:0,s:0},PG=8,pager=(el,key,n,size)=>{const m=Math.max(0,Math.ceil(n/size)-1);F[key]=Math.min(F[key],m);const a=F[key]*size;$(el).innerHTML=n>size?`<button data-p="${key}" data-d="-1" ${F[key]?'':'disabled'}>הקודם</button><span>${nf(a+1)} עד ${nf(Math.min(n,a+size))} מתוך ${nf(n)}</span><button data-p="${key}" data-d="1" ${F[key]<m?'':'disabled'}>הבא</button>`:'';return[a,a+size]};
+let ask=false,LEFT=[],BYM='u',CS='t',mailMsg='',zeroG=null;
+const F={g:0,l:0,t:0,s:0,c:0},PG=8,pager=(el,key,n,size)=>{const m=Math.max(0,Math.ceil(n/size)-1);F[key]=Math.min(F[key],m);const a=F[key]*size;$(el).innerHTML=n>size?`<button data-p="${key}" data-d="-1" ${F[key]?'':'disabled'}>הקודם</button><span>${nf(a+1)} עד ${nf(Math.min(n,a+size))} מתוך ${nf(n)}</span><button data-p="${key}" data-d="1" ${F[key]<m?'':'disabled'}>הבא</button>`:'';return[a,a+size]};
 let optsFor='';
 const options=()=>{const k=GROUPS.join('|');if(k===optsFor)return;optsFor=k;for(const i of['gg','lg']){const old=$(i).value;$(i).innerHTML='<option value="">כל הספקים</option>'+GROUPS.map((g,k)=>`<option value="${k}">${esc(g||'ללא ספק')}</option>`).join('');$(i).value=old}};
 const clock=t=>new Date(t).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -363,25 +364,28 @@ const lates=()=>{const o=[];for(const[id,l]of IDX){if(l.length<2)continue;const 
 /** כמה ספר כל טלפון מאז הקביעה האחרונה */
 const byPhone=id=>{const r=rows(id,1),k=r.findLastIndex(e=>e.kind!=='add'),m=new Map();r.slice(Math.max(0,k)).forEach(e=>{const p=m.get(e.dev)||{who:e.who,n:0};p.n+=e.qty;m.set(e.dev,p)});return[...m.values()]};
 const boss=()=>{if(document.body.dataset.view!=='m')return;options();
- const done=[],left=[],P=GROUPS.map(()=>[0,0]);let far=0,u=0,m=0,cnt=0,val=0,tv=0,kinds=0,zero=0,zf=0,wild=[],left0=[];const G0=[];
- for(const x of ITEMS){const a=agg(x.id);if(a.c&&!x.pending){val+=a.n*x.price;if(a.n>0)kinds++}if(x.exp>0&&!x.bad)tv+=x.exp*x.price;if(x.extra){if(!x.pending&&a.c){cnt+=a.n;G0.push({x,n:a.n,g:a.n})}continue}
-  if(!x.exp){zero++;if(!a.c)left0.push(x);else{if(a.n)zf++;cnt+=a.n;u+=a.n;m+=a.n*x.price;if(a.n)G0.push({x,n:a.n,g:a.n})}continue}
-  P[x.g][1]++;if(x.bad){if(!a.c){wild.push(x);left.push(x)}else{P[x.g][0]++;done.push({x,n:a.n,g:0});cnt+=a.n;far++}continue}if(!a.c){left.push(x);continue}P[x.g][0]++;const g=a.n-x.exp,d={x,n:a.n,g};done.push(d);cnt+=a.n;if(x.exp>0){u+=g;m+=g*x.price}if(x.exp<0||Math.abs(g)>x.exp*.1)far++;if(g)G0.push(d)}
+ const done=[],left=[],P=GROUPS.map(()=>[0,0]);let far=0,u=0,m=0,val=0,tv=0,zero=0,zf=0,wild=[],left0=[];const G0=[];
+ for(const x of ITEMS){const a=agg(x.id);if(a.c&&!x.pending){val+=a.n*x.price}if(x.exp>0&&!x.bad)tv+=x.exp*x.price;if(x.extra){if(!x.pending&&a.c)G0.push({x,n:a.n,g:a.n});continue}
+  if(!x.exp){zero++;if(!a.c)left0.push(x);else{if(a.n)zf++;u+=a.n;m+=a.n*x.price;if(a.n)G0.push({x,n:a.n,g:a.n})}continue}
+  P[x.g][1]++;if(x.bad){if(!a.c){wild.push(x);left.push(x)}else{P[x.g][0]++;done.push({x,n:a.n,g:0});far++}continue}if(!a.c){left.push(x);continue}P[x.g][0]++;const g=a.n-x.exp,d={x,n:a.n,g};done.push(d);if(x.exp>0){u+=g;m+=g*x.price}if(x.exp<0||Math.abs(g)>x.exp*.1)far++;if(g)G0.push(d)}
  const T=done.length+left.length,pc=pct(done.length,T),okN=done.length-far,seg=(n,c)=>n?`<i style="flex:${n};background:${c}"></i>`:'';
- $('sum').innerHTML=`<div class="plate"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"></div><h1><b>${pc}%</b> מהפריטים עם מלאי בטבלה נבדקו, ${nf(done.length)} מתוך ${nf(T)}</h1><div id="meter" role="img" aria-label="${okN} תואמים, ${far} עם פער, ${left.length} טרם נספרו">${seg(okN,'#7ddc9f')}${seg(far,'#ff9d7a')}${seg(left.length,'#ffffff30')}</div>
- <div class="key"><span><i style="background:#7ddc9f"></i>תואמים, פער עד 10%: ${nf(okN)}</span><span><i style="background:#ff9d7a"></i>פער מעל 10%: ${nf(far)}</span><span><i style="background:#ffffff50"></i>טרם נספרו: ${nf(left.length)}</span></div>
- <div id="facts"><div><b>${nf(val)} ₪</b><span>שווי המלאי שנספר<br>בטבלה כולה: ${nf(tv)} ₪</span></div><div><b>${sg(m)} ₪</b><span>שווי ההפרש<br>בפריטים שנספרו</span></div><div><b>${nf(kinds)}</b><span>סוגי מוצרים שנספרו</span></div><div><b>${nf(cnt)}</b><span>יחידות שנספרו<br>${sg(u)} מול הטבלה</span></div></div><p style="font-size:14px;margin-top:14px;color:#d3e6d9">האחוז מראה כמה מהטבלה נבדק, ולא מבטיח שכל מה שבשטח נספר. פריטים במינוס בטבלה לא נכנסים לסכומים, ויש להם סינון משלהם בהפרשים. השווי לפי מחיר המכירה.</p>`;
+ const day0=new Date().setHours(0,0,0,0),CN=[];let units=0,today=0,fresh=0;
+ for(const x of ITEMS){const r=rows(x.id,1);if(!r.length||r[r.length-1].kind==='zero')continue;const n=sum(r),e=r[r.length-1];if(e.t>=day0)today++;if(n>0){units+=n;if(x.extra)fresh++}CN.push({x,n,t:e.t,w:[...new Set(r.map(e=>e.who))].join(', '),k:r.length})}
+ $('sum').innerHTML=`<div class="plate"><img class="logo" src="logo.png" alt="משתלת גליל צמחים" width="364" height="152"></div><h1><b>${nf(CN.length)}</b> ${CN.length===1?'פריט נספר':'פריטים נספרו'} עד עכשיו</h1>
+ <div id="facts"><div><b>${nf(units)}</b><span>יחידות שנספרו<br>בכל הפריטים יחד</span></div><div><b>${nf(val)} ₪</b><span>שווי מה שנספר<br>לפי מחיר המכירה</span></div><div><b>${nf(today)}</b><span>פריטים שנספרו היום</span></div><div><b>${nf(fresh)}</b><span>פריטים חדשים<br>שלא היו ברשימה</span></div></div>`;
+ $('asum').innerHTML=`<h2>${pc}% מהפריטים עם מלאי ישן כבר נספרו</h2><p>${nf(done.length)} מתוך ${nf(T)}. המלאי הישן לא מדויק, ולכן זה כיוון כללי בלבד.<span id="pace2"></span></p><div id="meter" role="img" aria-label="${okN} תואמים, ${far} עם פער, ${left.length} טרם נספרו">${seg(okN,'#2f9e62')}${seg(far,'#e07a55')}${seg(left.length,'#0f4a2f26')}</div>
+ <div class="key"><span><i style="background:#2f9e62"></i>תואמים, פער עד 10%: ${nf(okN)}</span><span><i style="background:#e07a55"></i>פער מעל 10%: ${nf(far)}</span><span><i style="background:#0f4a2f40"></i>טרם נספרו: ${nf(left.length)}</span></div>
+ <ul class="old"><li>שווי המלאי הישן: <b>${nf(tv)} ₪</b></li><li>הפרש בפריטים שנספרו: <b>${sg(m)} ₪</b>, <b>${sg(u)}</b> יחידות</li>${wild.map(x=>`<li>כמות לא סבירה במלאי הישן: <button class="lnk" data-m="see" data-id="${esc(x.id)}">${esc(x.name)}, ${nf(x.exp)}</button></li>`).join('')}</ul>`;
  const now=Date.now(),B=BOSSINFO,PH=Object.entries(B.devs||{}).filter(([d,p])=>p.who!=='מנהל'&&(now-p.t<3*864e5||p.left)).map(([d,p])=>({w:p.who,ok:now-p.t<20*MIN&&!p.left,far:now-p.t>=20*MIN,t:`התחבר לאחרונה ${ago(p.t)}${p.left?`, ודיווח על ${nf(p.left)} ספירות שעוד לא נשלחו`:''}${now-p.t>=20*MIN?'. ייתכן שיש בו ספירות שעוד לא נשלחו':''}`})),bad=PH.filter(p=>!p.ok),mailOld=B.mail&&now-B.mail>30*36e5,off=net.ok===false,bkBad=off||B.mailErr||B.copyErr||mailOld;
  $('bkh').textContent=off?'אין חיבור כרגע, הנתונים מהעדכון האחרון':B.mailErr?'גיבוי: שליחת המייל נכשלה':B.copyErr?'גיבוי: העותק הלילי נכשל':bad.length?(bad.length>1?`גיבוי: ${bad.length} טלפונים לא התחברו לאחרונה`:`גיבוי: הטלפון של ${bad[0].w} לא התחבר לאחרונה`):bkBad?'גיבוי: לא נשלח מייל ביממה האחרונה':'גיבוי: הכול תקין';
  const line=(ok,h,t)=>`<div class="bk ${ok?'':'wait'}"><i></i><b>${esc(h)}</b><span>${t}</span></div>`;
  $('bk').innerHTML=PH.sort((a,b)=>a.ok-b.ok).map(p=>line(p.ok,p.w,p.t)).join('')+(PH.length?'':'<p class="soft">עוד לא התחבר אף טלפון.</p>')+line(!B.copyErr,'עותק לילי',B.copyErr?'נכשל: '+esc(B.copyErr):B.copy?`נוצר ${clock(B.copy)}. נשמרים 30 העותקים האחרונים`:'ייווצר הלילה, בסביבות 02:00')+line(!B.mailErr&&!mailOld,'עותק במייל',B.mailErr?'נכשל: '+esc(B.mailErr):B.mail?`נשלח ${clock(B.mail)}. נשלח לבד כל כמה שעות כשיש ספירות חדשות`:'עוד לא נשלח. יישלח לבד אחרי שיגיעו ספירות')+`<button class="alt more" data-m="mail">${mailMsg||'שליחת עותק במייל עכשיו'}</button>`;
  $('zh').textContent=`${nf(zf)} פריטים נמצאו למרות שרשום להם 0`;$('zp').textContent=`בטבלה יש ${nf(zero)} פריטים עם 0. הטבלה לא מדויקת, ולכן העובדים סופרים כל מה שנמצא בשטח.`;
- const L8=lates(),l8=new Set(L8.map(l=>l.id)),todo=[...L8.map(l=>({...l,l:1})),...dups().filter(id=>!l8.has(id)).map(id=>({id,d:1})),...ITEMS.filter(x=>x.pending&&agg(x.id).c).map(x=>({id:x.id})),...wild.map(x=>({id:x.id,b:1}))].filter(t=>BY.has(t.id)),[ta,tb]=pager('tp','t',todo.length,3);
+ const L8=lates(),l8=new Set(L8.map(l=>l.id)),todo=[...L8.map(l=>({...l,l:1})),...dups().filter(id=>!l8.has(id)).map(id=>({id,d:1})),...ITEMS.filter(x=>x.pending&&agg(x.id).c).map(x=>({id:x.id}))].filter(t=>BY.has(t.id)),[ta,tb]=pager('tp','t',todo.length,3);
  $('todoh').textContent=todo.length===1?'פריט אחד מחכה להחלטה שלך':todo.length?`${nf(todo.length)} פריטים מחכים להחלטה שלך`:'אין פריטים שמחכים להחלטה';
- $('todo').innerHTML=todo.slice(ta,tb).map(({id,d,b,l,late,who})=>{const x=it(id),n=agg(id).n,q=esc(id),card=(t,a)=>`<div><div class="row">${pic(x)}<span><strong>${esc(x.name)}</strong><small>${t}</small></span></div><div class="acts">${a}</div></div>`;
-  if(b)return card(`בטבלה רשום ${nf(x.exp)}, כנראה טעות הקלדה. הפריט לא נכנס לסיכומים עד שייספר.`,`<button class="alt" data-m="see" data-id="${q}">פרטי הפריט</button>`);
+ $('todo').innerHTML=todo.slice(ta,tb).map(({id,d,l,late,who})=>{const x=it(id),n=agg(id).n,q=esc(id),card=(t,a)=>`<div><div class="row">${pic(x)}<span><strong>${esc(x.name)}</strong><small>${t}</small></span></div><div class="acts">${a}</div></div>`;
   if(l)return card(`אחרי שתיקנת ל־${nf(n)} הגיעה ספירה קודמת של ${nf(late)} (${esc(who.join(', '))}), מטלפון שהיה בלי קליטה.`,`<button class="alt" data-m="both" data-id="${q}">להשאיר ${nf(n)}</button><button class="alt" data-m="set" data-n="${n+late}" data-id="${q}">לסכם ל־${nf(n+late)}</button>`);
-  if(d){const p=byPhone(id);return card(`נספר ביותר מטלפון אחד, בלי לדעת זה על זה: ${p.map(e=>`${esc(e.who)} ${nf(e.n)}`).join(', ')}. בטבלה ${nf(x.exp)}.`,[...new Map(p.map(e=>[e.n,e])).values()].slice(0,3).map(e=>`<button class="alt" data-m="set" data-n="${e.n}" data-id="${q}">אותם פריטים, להשאיר ${nf(e.n)}</button>`).join('')+`<button class="alt" data-m="both" data-id="${q}">מקומות שונים, לסכם ל־${nf(n)}</button>`)}
+  if(d){const p=byPhone(id);return card(`נספר ביותר מטלפון אחד, בלי לדעת זה על זה: ${p.map(e=>`${esc(e.who)} ${nf(e.n)}`).join(', ')}.`,[...new Map(p.map(e=>[e.n,e])).values()].slice(0,3).map(e=>`<button class="alt" data-m="set" data-n="${e.n}" data-id="${q}">אותם פריטים, להשאיר ${nf(e.n)}</button>`).join('')+`<button class="alt" data-m="both" data-id="${q}">מקומות שונים, לסכם ל־${nf(n)}</button>`)}
   return card(`פריט חדש, נספרו ${nf(n)} (${esc(rows(id,1)[0].who)})`,`<button class="alt yes" data-m="ok" data-id="${q}">אישור כפריט חדש</button><button class="alt" data-m="join" data-id="${q}">חיבור לפריט קיים</button>`)}).join('');
  const PS=P.map(([a,b],k)=>({a,b,k,p:b?a/b:1})).filter(q=>q.b).sort((x,y)=>(y.b-y.a)-(x.b-x.a)),[sa,sb]=pager('sp','s',PS.length,PG);
  $('grp').innerHTML=PS.slice(sa,sb).map(q=>`<button class="g" data-g="${q.k}"><span>${esc(GROUPS[q.k]||'ללא ספק')}<small>נשארו ${nf(q.b-q.a)}</small></span><em><i style="width:${q.p*100}%"></i></em><b>${Math.floor(q.p*100)}%</b></button>`).join('');
@@ -391,18 +395,21 @@ const boss=()=>{if(document.body.dataset.view!=='m')return;options();
  const h1=hit($('gq').value,$('gg').value),th=+$('gt').value,kd=$('gk').value,G=G0.filter(d=>h1(d.x)&&(kd||d.x.exp>=0)&&(!kd||(kd==='z'?d.x.exp&&!d.n:kd==='f'?!d.x.exp:kd==='n'?d.x.exp<0:kd==='t'?typo(d):d.x.exp>=0&&(kd==='m')===d.g<0))&&(!th||d.x.exp<=0||Math.abs(d.g)>d.x.exp*th/100));
  for(const d of G)d.k=BYM==='u'?d.g:BYM==='s'?d.g*d.x.price:d.x.exp>0?d.g/d.x.exp*100:100*Math.sign(d.g);
  G.sort((a,b)=>Math.abs(b.k)-Math.abs(a.k)||a.x.i-b.x.i);const mx=Math.max(1,G.length?Math.abs(G[0].k):1),[ga,gb]=pager('gp','g',G.length,PG);
- $('gaps').innerHTML=G.slice(ga,gb).map(d=>`<button class="gap" data-id="${esc(d.x.id)}"><span><strong>${esc(d.x.name)}</strong><small>${d.x.extra?'לא היה בטבלה':`בטבלה ${nf(d.x.exp)}`}, נספרו ${nf(d.n)}</small></span><span class="track"><i class="${d.k<0?'m':'o'}" style="width:${Math.max(1.5,Math.abs(d.k)/mx*50)}%"></i></span><span class="v">${sg(d.k)}${BYM==='p'?'%':BYM==='s'?' ₪':''}</span></button>`).join('')||'<p class="soft" style="padding:12px 0">אין הפרשים שמתאימים לסינון.</p>';
+ $('gaps').innerHTML=G.slice(ga,gb).map(d=>`<button class="gap" data-id="${esc(d.x.id)}"><span><strong>${esc(d.x.name)}</strong><small>${d.x.extra?'לא היה ברשימה':`במלאי הישן ${nf(d.x.exp)}`}, נספרו ${nf(d.n)}</small></span><span class="track"><i class="${d.k<0?'m':'o'}" style="width:${Math.max(1.5,Math.abs(d.k)/mx*50)}%"></i></span><span class="v">${sg(d.k)}${BYM==='p'?'%':BYM==='s'?' ₪':''}</span></button>`).join('')||'<p class="soft" style="padding:12px 0">אין הפרשים שמתאימים לסינון.</p>';
  const D=days(now,6),H=D.map(()=>new Set()),WK=new Map();
  for(const e of ALL){if(e.kind!=='add'&&e.kind!=='redo'||!e.sent||e.off&&e.offSent)continue;let w=WK.get(e.who);if(!w)WK.set(e.who,w={s:new Set(),t:0});w.s.add(e.item);if(e.t>w.t)w.t=e.t;for(let i=5;i>=0;i--)if(e.t>=D[i]){H[i].add(e.item);break}}
  const Q=[...WK].map(([w,o])=>({w,n:o.s.size,t:o.t})).sort((a,b)=>b.n-a.n),pm=Math.max(1,Q.length?Q[0].n:1);
  $('whos').innerHTML=Q.map(p=>`<div class="who"><b>${esc(p.w)}</b><i style="width:${p.n/pm*100}%"></i><span><b>${nf(p.n)}</b> <small>${ago(p.t)}</small></span></div>`).join('')||'<p class="soft">עוד אין ספירות.</p>';
- const N=H.map(h=>h.size),hm=Math.max(1,...N),day0=new Date().setHours(0,0,0,0);
+ const N=H.map(h=>h.size),hm=Math.max(1,...N);
  $('hours').innerHTML=N.map((n,i)=>`<div>${nf(n)}<i style="height:${n/hm*95}px"></i><span>${D[i]===day0?'היום':'יום '+'אבגדהוש'[new Date(D[i]).getDay()]+'׳'}</span></div>`).join('');
  const full=N.filter((n,i)=>D[i]!==day0&&n),rate=full.length?full.reduce((a,b)=>a+b,0)/full.length:0,dl=rate?left.length/rate:0;
- $('pace').textContent=T&&!left.length?'כל הפריטים נספרו':`פריטים בכל יום עבודה.${rate?` בקצב הזה נשארו ${dl<1.25?'כיום אחד':dl<2.5?'כיומיים':`כ־${Math.round(dl)} ימים`}.`:''}`;
+ $('pace').textContent='פריטים שנספרו בכל יום עבודה.';$('pace2').textContent=T&&left.length&&rate?` בקצב הנוכחי נשארו ${dl<1.25?'כיום אחד':dl<2.5?'כיומיים':`כ־${Math.round(dl)} ימים`}.`:'';
+ const hc=hit($('cq').value,''),C=CN.filter(c=>hc(c.x)).sort((a,b)=>CS==='n'?b.n-a.n||b.t-a.t:CS==='a'?a.x.name.localeCompare(b.x.name,'he'):b.t-a.t),[ca,cb]=pager('cp','c',C.length,PG);
+ document.querySelectorAll('#cs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cs===CS));$('cnth').textContent=`מה נספר: ${nf(CN.length)} פריטים`;
+ $('cnt').innerHTML=C.slice(ca,cb).map(c=>`<button class="row" data-id="${esc(c.x.id)}">${pic(c.x)}<span><strong>${esc(c.x.name)}</strong><small>${tag(c.x)?tag(c.x)+' · ':''}${esc(c.w)}, ${ago(c.t)}${c.k>1?` · ${c.k} ספירות`:''}</small></span><b class="qn">${nf(c.n)}</b></button>`).join('')||`<p class="soft" style="padding:12px 0">${CN.length?'אין פריטים שמתאימים לחיפוש.':'עוד אין ספירות.'}</p>`;
  const h2=hit($('lq').value,$('lg').value),z0=$('lz').value==='0',L=(z0?left0:left).filter(h2).sort((a,b)=>(a.bad-b.bad)||b.exp-a.exp||a.i-b.i),[la,lb]=pager('lp','l',L.length,PG);
  $('lefth').textContent=z0?`עם 0 בטבלה ועוד לא נמצאו: ${nf(left0.length)}`:`עוד לא נספרו: ${nf(left.length)} פריטים`;
- $('left').innerHTML=L.slice(la,lb).map(x=>`<button class="row" data-id="${esc(x.id)}">${pic(x)}<span><strong>${esc(x.name)}</strong><small>בטבלה ${nf(x.exp)}</small></span></button>`).join('')||'<p class="soft" style="padding:12px 0">אין פריטים שמתאימים לסינון.</p>';LEFT=L;
+ $('left').innerHTML=L.slice(la,lb).map(x=>`<button class="row" data-id="${esc(x.id)}">${pic(x)}<span><strong>${esc(x.name)}</strong><small>במלאי הישן ${nf(x.exp)}</small></span></button>`).join('')||'<p class="soft" style="padding:12px 0">אין פריטים שמתאימים לסינון.</p>';LEFT=L;
  const zl=ZEROS[ZEROS.length-1],zn=zl?ZEROS.filter(z=>z.grp===zl.grp):[],zc=zn.reduce((s,z)=>s+z.items.length,0);zeroG=zn;
  $('zero').innerHTML=z0?'':ask&&L.length?`<p><b>לסמן ${nf(L.length)} פריטים כ"לא נמצאו", בכמות 0?</b><br>כדאי רק אחרי שסיימו לספור וכל הטלפונים נשלחו. שום שורה לא נמחקת, אפשר לבטל, ואם תגיע ספירה באיחור היא תגבר על הסימון.</p><div class="acts"><button class="alt yes" data-m="zyes">סימון כלא נמצאו</button><button class="alt" data-m="zno">חזרה</button></div>`
  :(zc?`<p><b>בפעם האחרונה סומנו ${nf(zc)} פריטים כ"לא נמצאו".</b> הם מופיעים בהפרשים, בסינון "לא נמצאו".</p><div class="acts"><button class="alt" data-m="zundo">ביטול הסימון</button></div>`:'')+(L.length?`<p${zc?' style="margin-top:12px"':''}>שורות שכבר לא קיימות במשתלה? מסננים, ואז מסמנים את כל הרשימה יחד. שום פריט לא מתאפס לבד.</p><div class="acts"><button class="alt" data-m="zask">סימון ${nf(L.length)} הפריטים ברשימה</button></div>`:'')};
@@ -413,10 +420,10 @@ const joinDlg=a=>{const x=it(a),D=$('dlg');sizeF='';D.innerHTML=`<div class="hea
 const KN={fix:', תיקון',redo:', ספירה חוזרת',zero:', סומן כלא נמצא',add:''};
 const detail=id=>{const x=it(id),r=rows(id,1),n=sum(r),l=(IDX.get(id)||[]).filter(e=>e.sent).sort((a,b)=>b.t-a.t),D=$('dlg');
  D.innerHTML=`<div class="head">${pic(x)}<h2>${esc(x.name)}<br><small class="soft" style="font-size:14px;font-weight:400">${tag(x)||'ללא קוד'}${x.sup&&!x.twin?' · '+esc(x.sup):''}</small></h2><button class="x" id="dx" aria-label="סגירה">×</button></div>
- <div class="trio"><div>בטבלה<b>${nf(x.exp)}</b></div><div>נספרו<b>${r.length?nf(n):'טרם'}</b></div><div>הפרש<b>${r.length?sg(n-x.exp):''}</b></div></div>
+ <div class="trio two"><div>סך הכול נספרו<b>${r.length?nf(n):'טרם'}</b></div><div>מספר ספירות<b>${nf(r.filter(e=>e.kind!=='zero').length)}</b></div></div>
  ${l.map(e=>`<div class="log ${e.off&&e.offSent?'off':''}"><span>${esc(e.who)}${KN[e.kind]}<br><small class="soft">${clock(e.t)}</small></span><b>${nf(e.qty)}</b></div>`).join('')}
  <form class="fix" id="ff"><input id="fv" inputmode="numeric" placeholder="כמות נכונה" aria-label="כמות נכונה"><button class="alt">תיקון</button></form><p class="soft" style="font-size:14px;margin-bottom:12px">תיקון נרשם כשורה חדשה, הספירות הקודמות נשמרות.</p>
- <button class="main" id="dr" ${REDO[id]?'disabled':''}>${REDO[id]?'נשלחה בקשה לספירה חוזרת':r.length?'לבקש ספירה חוזרת':'לבקש מהעובדים לספור'}</button>`;
+ ${x.extra?'':`<p class="soft" style="font-size:14px;margin-bottom:12px">במלאי הישן רשום: ${nf(x.exp)}</p>`}<button class="main" id="dr" ${REDO[id]?'disabled':''}>${REDO[id]?'נשלחה בקשה לספירה חוזרת':r.length?'לבקש ספירה חוזרת':'לבקש מהעובדים לספור'}</button>`;
  if(!D.open)D.showModal();
  $('dx').onclick=()=>D.close();
  $('ff').onsubmit=e=>{e.preventDefault();const v=$('fv').value.trim();if(!/^\d{1,6}$/.test(v)){$('fv').focus();return}asBoss([{type:'fix',item:id,qty:+v,name:x.name}]).then(()=>{if(D.open&&$('fv'))detail(id)})};
@@ -425,6 +432,8 @@ $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 $('boss').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,id=d.id,x=id&&it(id);
  if(b.id==='exit'){document.body.dataset.view='w';scr='login';draw();scrollTo(0,0);return}
  if(b.id==='xl'){exportDlg();return}
+ if(b.id==='xg'){gapFile();return}
+ if(d.cs){CS=d.cs;F.c=0;boss();return}
  if(d.by){BYM=d.by;F.g=0;boss();return}
  if(d.p){F[d.p]+=+d.d;boss();return}
  if(d.g){$('lg').value=d.g;$('lz').value='';$('lq').value='';F.l=0;ask=false;boss();$('lefth').scrollIntoView({block:'start'});return}
@@ -440,7 +449,7 @@ $('boss').addEventListener('click',async e=>{const b=e.target.closest('button');
  case'both':asBoss([{type:'keep',item:id,name:x.name}]);return;
  case'set':asBoss([{type:'fix',item:id,qty:+d.n,name:x.name}]);return}
  if(b.classList.contains('gap')||b.classList.contains('row'))detail(id)});
-for(const[i,k]of[['gq','g'],['gg','g'],['gt','g'],['gk','g'],['lq','l'],['lg','l'],['lz','l']])$(i).addEventListener('input',()=>{F[k]=0;ask=false;boss()});
+for(const[i,k]of[['cq','c'],['gq','g'],['gg','g'],['gt','g'],['gk','g'],['lq','l'],['lg','l'],['lz','l']])$(i).addEventListener('input',()=>{F[k]=0;ask=false;boss()});
 
 /* ---------- פתיחה ---------- */
 const parseLink=s=>{const m=String(s).match(/([\w-]{20,})\.([0-9a-f]{32})\s*$/);return m?{dep:m[1],key:m[2]}:null};
