@@ -27,6 +27,7 @@ const art=(k,c)=>{const pot='<path d="M20 44h24l-3 16H23z" fill="#b9603c"/><path
  cactus:()=>[-34,-17,0,17,34].map((a,i)=>`<path transform="rotate(${a} 32 44)" d="M27 44C26 28 29 16 32 9c3 7 6 19 5 35z" fill="${i%2?'#2f7a4c':c}"/>`).join('')};
  if(k==='pot')return`<path d="M14 18h36l-6 42H20z" fill="${c}"/><path d="M36 18h14l-6 42h-8z" fill="#0002"/><path d="M11 11h42v9H11z" fill="${c}"/><path d="M11 17h42v3H11z" fill="#0003"/>`;
  if(k==='bag')return`<path d="M14 6h36v54H14z" fill="#f3ead2"/><path d="M14 6h36v9H14z" fill="${c}"/><path d="M42 15h8v45h-8z" fill="#0001"/><path d="M32 50V32M32 40c-9 0-11-6-10-11 6 0 10 4 10 11zM32 36c8 0 11-5 10-10-6 0-10 4-10 10z" stroke="#3f8d4c" stroke-width="2" fill="#3f8d4c"/>`;
+ if(k==='box')return`<path d="M10 20 32 10l22 10v28L32 58 10 48z" fill="#d9b27c"/><path d="M10 20l22 10v28L10 48z" fill="#c79a5e"/><path d="M10 20 32 10l22 10-22 10z" fill="#ecd0a4"/><path d="M21 15l22 10v9l-5-2v-5L16 17z" fill="${c}"/>`;
  if(k==='tool')return`<circle cx="32" cy="32" r="20" fill="none" stroke="${c}" stroke-width="8"/><circle cx="32" cy="32" r="11" fill="none" stroke="${c}" stroke-width="5" opacity=".6"/><path d="M46 46l12 12" stroke="#c9a02c" stroke-width="8"/>`;
  return g[k]()+pot};
 const pic=x=>x.photo?`<img class="pic" src="${x.photo}" alt="">`:`<svg class="pic" viewBox="-4 -2 72 68" aria-hidden="true">${art(x.art,x.col)}</svg>`;
@@ -50,7 +51,7 @@ const okVal=()=>/\d$/.test(val);
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 
-const APP_VER='9e5f8fdf',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='fd48789a',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -69,11 +70,12 @@ let net={ok:null,err:'',at:0},lastId=null;
 const uid=()=>Date.now().toString(36)+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>b.toString(36).padStart(2,'0')).join('');
 const normCode=c=>String(c).trim().replace(/^0+(?=.)/,''),setCode=(c,id,strong)=>{const n='~'+normCode(c);CODES.set(String(c).trim(),id);if(strong||!CODES.has(n))CODES.set(n,id)},byCode=c=>CODES.get(String(c).trim())??CODES.get('~'+normCode(c));
 const tidy=n=>String(n).replace(/\|/g,' , ').replace(/\s+/g,' ').replace(/\s+,/g,',').replace(/,\s*(?=,)/g,'').replace(/^[ ,]+|[ ,]+$/g,'');
-const looks=(name,i)=>{const a=ART.find(a=>a[0].test(name)),c=name.split(/[ ,]+/).find(w=>HEX[w]);return{art:a?a[1]:'bush',col:c?HEX[c]:a&&/cactus|palm|herb/.test(a[1])?'#58a05a':HUES[i%6]}};
+/* מה שלא צמח מקבל ציור של אדנית, שק או ארגז, כדי שלא ייראה כמו צמח */
+const looks=(name,i,dept)=>{const a=dept&&!/צמחים|דשא/.test(dept)?[0,/עציצ/.test(dept)?'pot':/מצעים|זרעים|דשנ/.test(dept)?'bag':'box']:ART.find(a=>a[0].test(name)),c=name.split(/[ ,]+/).find(w=>HEX[w]);return{art:a?a[1]:'bush',col:c?HEX[c]:a&&/cactus|palm|herb/.test(a[1])?'#58a05a':HUES[i%6]}};
 const setItems=list=>{const cnt=new Map(),nm=new Map();BASE=[];
  list.forEach(r=>{cnt.set(r[3],(cnt.get(r[3])||0)+1);const n=tidy(r[1]);nm.set(n,(nm.get(n)||0)+1)});
  GROUPS=[...cnt].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const gi=new Map(GROUPS.map((g,i)=>[g,i]));
- list.forEach((r,i)=>{const name=tidy(r[1])||r[0];BASE.push(prep({id:r[0],i,name,raw:r[1],...looks(name,i),price:r[2],sup:r[3],g:gi.get(r[3]),code:r[0],exp:r[4]||0,dept:r[5]||'',twin:nm.get(name)>1,bad:(r[4]||0)>BAD,due:r[6]!==undefined?!!r[6]:!!r[4]}))})};
+ list.forEach((r,i)=>{const name=tidy(r[1])||r[0];BASE.push(prep({id:r[0],i,name,raw:r[1],...looks(name,i,r[5]),price:r[2],cost:r[7]||0,sup:r[3],g:gi.get(r[3]),code:r[0],exp:r[4]||0,dept:r[5]||'',twin:nm.get(name)>1,bad:(r[4]||0)>BAD,due:r[6]!==undefined?!!r[6]:!!r[4]}))})};
 const addE=e=>{const id=e.item;ALL.push(e);const l=IDX.get(id);l?l.push(e):IDX.set(id,[e]);AGG.delete(id)};
 const real=id=>{let g=0;while(ALIAS[id]&&g++<9)id=ALIAS[id];return id};
 const ordered=()=>[...EV.values()].sort((a,b)=>(a.seq??1e12)-(b.seq??1e12)||a.t-b.t);
@@ -347,12 +349,14 @@ const book=(name,data,widths)=>zip([['[Content_Types].xml','<?xml version="1.0" 
 const deliver=async(blob,name)=>{const f=new File([blob],name,{type:blob.type});if(ios&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)};
 const codeCell=c=>/^[1-9]\d{0,14}$/.test(c)?+c:c,stamp=()=>new Date().toLocaleDateString('en-GB').replace(/\//g,'-');
 /** אותן עמודות ואותו סדר כמו בקובץ המקורי. פריט שלא נספר נשאר ריק, או 0 אם כבר היה 0 */
-const finalRows=()=>[HEAD&&HEAD.length?HEAD.slice(0,6):['קוד פריט','תאור פריט','מחלקה','מחיר מכירה','שם ספק ראשי','מלאי'],...ITEMS.filter(x=>!x.extra||agg(x.id).c).map(x=>{const a=agg(x.id);return[codeCell(x.code),x.raw,x.dept||'',x.extra?'':x.price,x.sup,a.c?a.n:x.exp===0&&!x.extra?0:'']})];
+const COLS=[[/^קוד/,x=>codeCell(x.code)],[/^ת[יא]?א?ור|^שם פריט/,x=>x.raw],[/^מחלקה/,x=>x.dept||''],[/^מחיר קני/,x=>x.extra?'':x.cost],[/^מחיר מכירה/,x=>x.extra?'':x.price],[/ספק/,x=>x.sup],[/^מלאי/,x=>{const a=agg(x.id);return a.c?a.n:x.exp===0&&!x.extra?0:''}]];
+const finalRows=()=>{const head=HEAD&&HEAD.length?HEAD:['קוד פריט','תאור פריט','מחלקה','מחיר מכירה','שם ספק ראשי','מלאי'],get=head.map(h=>(COLS.find(([re])=>re.test(h))||[0,()=>''])[1]);return[head,...ITEMS.filter(x=>!x.extra||agg(x.id).c).map(x=>get.map(f=>f(x)))]};
+const widths=head=>head.map(h=>/^קוד/.test(h)?16:/^ת[יא]?א?ור/.test(h)?44:/ספק/.test(h)?30:/^מחלקה/.test(h)?20:12);
 const gapRows=()=>[['קוד','תיאור','בטבלה','נספר','הפרש','שווי ההפרש','מי ספר','ספירה אחרונה','הערה'],...ITEMS.map(x=>{const r=rows(x.id,1);if(!r.length)return x.exp?[codeCell(x.code),x.name,x.exp,'','','','','','לא נספר']:null;const n=sum(r);return[codeCell(x.code),x.name,x.exp,n,n-x.exp,Math.round((n-x.exp)*x.price*100)/100,[...new Set(r.map(e=>e.who))].join(', '),new Date(r[r.length-1].t).toLocaleString('he-IL'),x.extra?'לא היה בטבלה':r[r.length-1].kind==='zero'?'סומן כלא נמצא':x.bad?'כמות לא סבירה בטבלה':'']}).filter(Boolean)];
 const gapFile=()=>deliver(book('הפרשים',gapRows(),[14,44,10,10,10,14,20,20,22]),`הפרשים ${stamp()}.xlsx`);
 const exportDlg=()=>{const left=ITEMS.filter(x=>!x.extra&&x.exp&&!agg(x.id).c).length,pen=ITEMS.filter(x=>x.pending&&agg(x.id).c).length,un=pend(),D=$('dlg');
  D.innerHTML=`<div class="head"><h2>ייצוא לאקסל</h2><button class="x" id="dx" aria-label="סגירה">×</button></div><div class="say" style="margin:14px 0">כל פריט שנספר מופיע בשורה אחת, עם הסכום מכל המקומות.${left?` פריט שעוד לא נספר יופיע ריק, או 0 אם כבר היה 0.`:''}${pen?`<br>${nf(pen)} פריטים חדשים מחכים לאישור, והם נכללים בקובץ.`:''}${un?`<br>${nf(un)} רישומים בטלפון הזה עוד לא נשלחו.`:''}</div><button class="main" id="x1">קובץ מלאי, בפורמט המקורי</button>`;
- $('dx').onclick=()=>D.close();$('x1').onclick=()=>deliver(book('מלאי',finalRows(),[14,44,12,12,30,12]),`מלאי גליל צמחים ${stamp()}.xlsx`);if(!D.open)D.showModal()};
+ $('dx').onclick=()=>D.close();$('x1').onclick=()=>{const f=finalRows();deliver(book('מלאי',f,widths(f[0])),`מלאי גליל צמחים ${stamp()}.xlsx`)};if(!D.open)D.showModal()};
 /* ---------- מסך המנהל ---------- */
 let ask=false,LEFT=[],BYM='u',CS='t',mailMsg='',zeroG=null;
 const F={g:0,l:0,t:0,s:0,c:0},PG=8,pager=(el,key,n,size)=>{const m=Math.max(0,Math.ceil(n/size)-1);F[key]=Math.min(F[key],m);const a=F[key]*size;$(el).innerHTML=n>size?`<button data-p="${key}" data-d="-1" ${F[key]?'':'disabled'}>הקודם</button><span>${nf(a+1)} עד ${nf(Math.min(n,a+size))} מתוך ${nf(n)}</span><button data-p="${key}" data-d="1" ${F[key]<m?'':'disabled'}>הבא</button>`:'';return[a,a+size]};
@@ -406,6 +410,8 @@ const boss=()=>{if(document.body.dataset.view!=='m')return;options();
  $('pace').textContent='פריטים שנספרו בכל יום עבודה.';$('pace2').textContent=T&&left.length&&rate?` בקצב הנוכחי נשארו ${dl<1.25?'כיום אחד':dl<2.5?'כיומיים':`כ־${Math.round(dl)} ימים`}.`:'';
  const hc=hit($('cq').value,''),C=CN.filter(c=>hc(c.x)).sort((a,b)=>CS==='n'?b.n-a.n||b.t-a.t:CS==='a'?a.x.name.localeCompare(b.x.name,'he'):b.t-a.t),[ca,cb]=pager('cp','c',C.length,PG);
  document.querySelectorAll('#cs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cs===CS));$('cnth').textContent=`מה נספר: ${nf(CN.length)} פריטים`;
+ const DP=new Map();for(const c of CN){const k=c.x.dept||(c.x.extra?'פריטים חדשים':'ללא מחלקה'),d=DP.get(k)||{k,n:0,q:0,v:0};d.n++;d.q+=Math.max(0,c.n);d.v+=c.n*c.x.price;DP.set(k,d)}
+ const DL=[...DP.values()].sort((a,b)=>b.v-a.v||b.n-a.n);$('deptS').hidden=DL.length<2;$('dept').innerHTML=DL.map(d=>`<div class="dep"><span><strong>${esc(d.k)}</strong><small>${d.n===1?'פריט אחד':nf(d.n)+' פריטים'}, ${nf(d.q)} יחידות</small></span><b>${nf(d.v)} ₪</b></div>`).join('');
  $('cnt').innerHTML=C.slice(ca,cb).map(c=>`<button class="row" data-id="${esc(c.x.id)}">${pic(c.x)}<span><strong>${esc(c.x.name)}</strong><small>${tag(c.x)?tag(c.x)+' · ':''}${esc(c.w)}, ${ago(c.t)}${c.k>1?` · ${c.k} ספירות`:''}</small></span><b class="qn">${nf(c.n)}</b></button>`).join('')||`<p class="soft" style="padding:12px 0">${CN.length?'אין פריטים שמתאימים לחיפוש.':'עוד אין ספירות.'}</p>`;
  const h2=hit($('lq').value,$('lg').value),z0=$('lz').value==='0',L=(z0?left0:left).filter(h2).sort((a,b)=>(a.bad-b.bad)||b.exp-a.exp||a.i-b.i),[la,lb]=pager('lp','l',L.length,PG);
  $('lefth').textContent=z0?`עם 0 בטבלה ועוד לא נמצאו: ${nf(left0.length)}`:`עוד לא נספרו: ${nf(left.length)} פריטים`;
