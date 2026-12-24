@@ -49,7 +49,7 @@ const okVal=()=>val!==''&&!val.endsWith('×');
 let tt;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),1300)};
 let ac;const beep=(f=880,d=.09)=>{try{navigator.vibrate&&navigator.vibrate(60);ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.12;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
 
-const APP_VER='7cd9d9b1',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
+const APP_VER='14a9a547',DEPLOY=location.hostname==='127.0.0.1'?'D'.repeat(30):'AKfycbxv-ok43X9YLvbp386m7YH00ORlg5K_SbZcs5HtFzfsm2yYWrRbvXPlcchp6Cx-AT1X'; // כתובת הפרסום של הגיליון
 /* ---------- אחסון בטלפון ---------- */
 let DB;
 const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('malai-'+CFG.key.slice(0,12),1);r.onupgradeneeded=()=>{r.result.createObjectStore('ev',{keyPath:'id'});r.result.createObjectStore('kv')};r.onsuccess=()=>{DB=r.result;DB.onversionchange=()=>DB.close();ok()};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('blocked'))});
@@ -72,7 +72,7 @@ const looks=(name,i)=>{const a=ART.find(a=>a[0].test(name)),c=name.split(/[ ,]+/
 const setItems=list=>{const cnt=new Map(),nm=new Map();BASE=[];
  list.forEach(r=>{cnt.set(r[3],(cnt.get(r[3])||0)+1);const n=tidy(r[1]);nm.set(n,(nm.get(n)||0)+1)});
  GROUPS=[...cnt].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);const gi=new Map(GROUPS.map((g,i)=>[g,i]));
- list.forEach((r,i)=>{const name=tidy(r[1])||r[0];BASE.push(prep({id:r[0],i,name,raw:r[1],...looks(name,i),price:r[2],sup:r[3],g:gi.get(r[3]),code:r[0],exp:r[4]||0,dept:r[5]||'',twin:nm.get(name)>1,bad:(r[4]||0)>BAD,due:r[6]!==undefined?!!r[6]:!!r[4],ask:r[7]||0}))})};
+ list.forEach((r,i)=>{const name=tidy(r[1])||r[0];BASE.push(prep({id:r[0],i,name,raw:r[1],...looks(name,i),price:r[2],sup:r[3],g:gi.get(r[3]),code:r[0],exp:r[4]||0,dept:r[5]||'',twin:nm.get(name)>1,bad:(r[4]||0)>BAD,due:r[6]!==undefined?!!r[6]:!!r[4]}))})};
 const addE=e=>{const id=e.item;ALL.push(e);const l=IDX.get(id);l?l.push(e):IDX.set(id,[e]);AGG.delete(id)};
 const real=id=>{let g=0;while(ALIAS[id]&&g++<9)id=ALIAS[id];return id};
 const ordered=()=>[...EV.values()].sort((a,b)=>(a.seq??1e12)-(b.seq??1e12)||a.t-b.t);
@@ -229,7 +229,6 @@ const draw=()=>{const A=$('app');topBar();if(scr==='mine')return;
  if(scr==='seen'){const l=rows(cur).filter(e=>e.kind!=='zero'),e=l[l.length-1];
   A.innerHTML=`<div class="pad">${head}<div class="say" style="padding:18px 14px"><p>הפריט הזה כבר נספר</p><p class="big" style="margin:8px 0">${nf(total(cur))}</p><p>${l.length>1?`${l.length} ספירות, האחרונה: `:''}${esc(e.who)}, ${ago(e.t)}</p></div><button class="main" style="min-height:84px" data-a="more">מקום נוסף, להוסיף</button><button class="alt" style="min-height:84px;font-size:20px" data-a="same">אותם פריטים, לא לספור שוב</button></div>`;return}
  if(scr==='new'){A.innerHTML=`<div class="pad">${head}<div class="say">${strange.code?`הברקוד <bdi>${esc(strange.code)}</bdi> יישמר עם הפריט.`:'הפריט ייכנס לספירה והמנהל יאשר אותו.'}</div><label for="nn">שם הפריט</label><input id="nn" autocomplete="off" maxlength="120" value="${esc(strange.name)}" placeholder="למשל: גזניה, עציץ 12"><label class="alt" for="ph" style="display:grid;place-items:center;cursor:pointer">${strange.photo?'התמונה נוספה. להחלפה':'צילום תמונה (לא חובה)'}</label><input id="ph" type="file" accept="image/*" capture="environment" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"><button class="main" id="nnok" data-a="newqty" ${strange.name.trim()?'':'disabled'}>המשך לכמות</button></div>`;return}
- if(scr==='check'){const p=val.split('×');A.innerHTML=`<div class="pad">${head}<div id="chk"><p>רגע, לוודא שאין טעות:</p><b>${nf(calc())}</b><p>יחידות${p[1]?` (${nf(+p[0])} × ${nf(+p[1])})`:''}</p></div><button class="main" data-a="sure">כן, ${nf(calc())}. לשמור</button><button class="alt" id="nofix" data-a="fix">לא, להקליד מחדש</button></div>`;return}
  const had=cur!==null&&counted(cur)?total(cur):0;
  A.innerHTML=`<div class="pad" style="gap:10px">${head}${kind==='redo'?'<div class="say">ספירה חוזרת: סופרים את כל היחידות מהסוג הזה</div>':had?`<div class="say">יתווסף ל־${nf(had)} שכבר נספרו</div>`:''}<div id="num"></div><div id="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')}<button class="op" data-k="×" aria-label="כפול, למגשים">× מגשים</button><button data-k="0">0</button><button class="op" data-k="d">מחיקה</button></div><button class="main" id="ok" data-a="save">שמור</button></div>`;num()};
 const num=()=>{const n=$('num');n.className=val?'':'no';n.innerHTML=!val?'כמה יש כאן?':val.includes('×')?`<small>${val.replace('×',' × ')} =</small> ${okVal()?nf(calc()):''}`:nf(+val);$('ok').disabled=!okVal()};
@@ -237,10 +236,7 @@ const key=k=>{if(k==='d')val=val.slice(0,-1);else if(k==='×'){if(val&&!val.incl
 let fromQ=''; // החיפוש שממנו נבחר הפריט, כדי ש"חזרה" תחזיר לתוצאות
 const home=(q='')=>{typing=!!q;fromQ=q;scr='cam';cur=null;strange=null;val='';draw()};
 const open=id=>{fromQ=typing&&$('q')?$('q').value.trim():fromQ;skipped=null;cur=id;val='';kind=REDO[id]?'redo':'add';wasSeen=kind==='add'&&counted(id);scr=wasSeen?'seen':'qty';draw()};
-/** טעות הקלדה קלאסית היא ספרה מיותרת. כמות חריגה לפריט הזה דורשת אישור אחד נוסף לפני השמירה */
-let shownAt=0;
-const odd=()=>{const x=cur!==null?it(cur):null,from=x&&x.ask?x.ask:x&&x.exp>0&&!x.bad?Math.max(20,x.exp*3):50;return calc()>=from};
-const commit=async(sure=false)=>{if(!okVal()||busy)return;if(!sure&&odd()){scr='check';shownAt=Date.now();draw();if(navigator.vibrate)navigator.vibrate([60,60,60]);return}busy=true;sizeF='';const evs=[];let id=cur;
+const commit=async()=>{if(!okVal()||busy)return;busy=true;sizeF='';const evs=[];let id=cur;
  try{
   if(strange){id='N'+uid();evs.push({type:'new',item:id,name:strange.name.trim(),code:strange.code||undefined,photo:strange.photo})}
   else if(linkCode)evs.push({type:'link',item:id,code:linkCode,name:it(id).name});
@@ -262,8 +258,8 @@ $('phone').addEventListener('click',ev=>{const b=ev.target.closest('button,[data
  case'type':guideReset();typing=true;fromQ='';draw();break;
  case'zoom':zoomed=!zoomed;setZoom();camPaint();break;
  case'cam':typing=false;linkCode='';home();break;case'same':skipped=cur;home();toast('לא נוסף כלום');break;case'unskip':fromQ='';open(skipped);break;
- case'back':if(scr==='check')scr='qty';else if(scr==='new'&&strange.code&&!strange.typed)scr='unknown';else if(scr==='qty'&&strange)scr='new';else if(scr==='qty'&&wasSeen)scr='seen';else{home(fromQ);break}draw();break;
- case'more':scr='qty';draw();break;case'save':commit();break;case'sure':if(Date.now()-shownAt>450)commit(true);break;case'fix':if(Date.now()-shownAt>450){val='';scr='qty';draw()}break;case'newqty':scr='qty';kind='add';wasSeen=false;draw();break;
+ case'back':if(scr==='new'&&strange.code&&!strange.typed)scr='unknown';else if(scr==='qty'&&strange)scr='new';else if(scr==='qty'&&wasSeen)scr='seen';else{home(fromQ);break}draw();break;
+ case'more':scr='qty';draw();break;case'save':commit();break;case'newqty':scr='qty';kind='add';wasSeen=false;draw();break;
  case'tolink':linkCode=strange.code;strange=null;fromQ='';typing=true;scr='cam';draw();break;case'unlink':linkCode='';typing=false;home();break;
  case'tonew':scr='new';draw();break;
  case'addnew':{const name=fromQ=$('q').value.trim();skipped=null;val='';strange={name:/^\d+$/.test(name)?'':name,code:linkCode||(/^\d{6,}$/.test(name)?name:''),typed:true,...looks(name,3)};linkCode='';cur=null;scr='new';draw();break}
