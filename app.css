@@ -154,3 +154,4 @@ body{background:#e9f3e7 linear-gradient(#fff,#e3efe2) fixed}
 #cheer.on{opacity:1;pointer-events:auto}#cheer strong{font-size:34px;line-height:1.2;margin-bottom:12px}#cheer b{font-size:96px;line-height:1;color:var(--pink)}#cheer span{font-size:24px;font-weight:500}
 @media(prefers-reduced-motion:reduce){#cheer{transition:none}}
 #who{display:flex;align-items:center;gap:10px;flex:1 1 0}#who b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#home,.house{flex:none}#top #sync{flex:1 1 0;justify-content:flex-end;font-size:14px;line-height:1.2}
+#chk{text-align:center;background:#fff6e2;border:2px solid #f3a81c;border-radius:18px;padding:18px 12px;color:var(--deep)}#chk p{margin:0;font-size:18px;font-weight:500}#chk b{display:block;font-size:76px;line-height:1.15;font-weight:800}#nofix{min-height:72px;font-size:20px}
